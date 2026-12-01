@@ -1,0 +1,42 @@
+{
+  "name": "treatvertigo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.6.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "webstorio dev",
+    "status": "webstorio status",
+    "update": "webstorio update",
+    "push": "webstorio push",
+    "deploy": "webstorio push --publish",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "lint:fix": "eslint . --fix && prettier --write .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@react-three/fiber": "^8.17.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.169.0",
+    "@webstorio/cli": "^0.2.7",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.5.0",
+    "lucide-react": "^0.575.0",
+    "prettier": "^3.7.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "tailwindcss": "^4.3.3",
+    "three": "^0.169.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.50.1"
+  }
+}

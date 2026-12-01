@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+.font-display {
+  font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
+}

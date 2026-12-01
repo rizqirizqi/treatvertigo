@@ -1,0 +1,56 @@
+import { defineConfig } from "@webstorio/cli/config";
+
+const TITLE = "Treat Vertigo — 3D BPPV Assessment & Treatment";
+const DESCRIPTION =
+  "Interactive vertigo assessment guided by a clinical BPPV flowchart, with 3D head and vestibular canal simulations of pathology and canalith repositioning maneuvers.";
+
+export default defineConfig({
+  name: "Treat Vertigo",
+  subdomain: "treatvertigo",
+  description: DESCRIPTION,
+  compatibilityDate: "2026-11-27",
+  schemasDir: "schemas",
+  features: {
+    header: true,
+    footer: true,
+    content: false,
+    form_and_survey: false,
+    online_store: false,
+    user_authentication: false,
+    app_data: false,
+    webstorio_badge: true,
+  },
+  branding: {
+    colors: {
+      primary: "#0891b2",
+      secondary: "#22d3ee",
+      background: "#f0fdfa",
+      text: "#134e4a",
+    },
+    fonts: {
+      primary: "custom:Figtree",
+      secondary: "custom:Noto Sans",
+    },
+    brandInfoFile: "brand/brand-info.md",
+    designSystemFile: "brand/design-system.md",
+  },
+  components: [
+    { file: "components/_header.tsx", slug: "_header", title: "Header" },
+    { file: "components/_footer.tsx", slug: "_footer", title: "Footer" },
+  ],
+  pages: [
+    {
+      file: "pages/home.tsx",
+      slug: "/",
+      title: TITLE,
+      type: "system",
+      seo: {
+        title: TITLE,
+        description: DESCRIPTION,
+        keywords:
+          "BPPV, vertigo, Epley, Semont, canalithiasis, cupulolithiasis, vestibular, nystagmus, canalith repositioning",
+      },
+    },
+  ],
+  dev: { dataMode: "dummy" },
+});
