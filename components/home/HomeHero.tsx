@@ -43,6 +43,12 @@ export function HomeHero() {
             Start assessment
           </button>
           <a
+            href="/chart"
+            className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-teal-200 bg-white/70 px-6 py-3.5 text-base font-semibold text-teal-900 backdrop-blur transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+          >
+            View chart
+          </a>
+          <a
             href="#how-it-works"
             className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-teal-200 bg-white/70 px-6 py-3.5 text-base font-semibold text-teal-900 backdrop-blur transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
           >
@@ -55,7 +61,7 @@ export function HomeHero() {
             {
               icon: Activity,
               title: "Chart-guided questions",
-              body: "Red flags → timing → Dix-Hallpike / Supine Roll → canal & duration — matching the clinical flowchart.",
+              body: "Red flags → timing → Dix-Hallpike first, then Supine Roll if needed → canal & duration — matching the clinical flowchart.",
             },
             {
               icon: Ear,

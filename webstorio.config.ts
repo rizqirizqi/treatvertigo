@@ -51,6 +51,19 @@ export default defineConfig({
           "BPPV, vertigo, Epley, Semont, canalithiasis, cupulolithiasis, vestibular, nystagmus, canalith repositioning",
       },
     },
+    {
+      file: "pages/chart.tsx",
+      slug: "/chart",
+      title: "BPPV Assessment Chart — Treat Vertigo",
+      type: "system",
+      seo: {
+        title: "BPPV Assessment Chart — Treat Vertigo",
+        description:
+          "Clinical BPPV flowchart: red flags, timing, Dix-Hallpike first, then Supine Roll for lateral canal, with CRP treatments.",
+        keywords:
+          "BPPV chart, Dix-Hallpike, Supine Roll, Epley, Semont, Gufoni, vertigo flowchart",
+      },
+    },
   ],
   dev: { dataMode: "dummy" },
 });

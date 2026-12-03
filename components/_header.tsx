@@ -1,7 +1,7 @@
 export default function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-teal-100/80 bg-[#f0fdfa]/90 text-teal-950 shadow-sm backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <a
           href="/"
           className="font-display text-lg font-semibold tracking-tight text-teal-950 no-underline"
@@ -9,9 +9,26 @@ export default function Header() {
         >
           Treat Vertigo
         </a>
-        <p className="hidden text-xs font-medium uppercase tracking-[0.16em] text-cyan-700 sm:block">
-          BPPV assessment &amp; 3D treatment
-        </p>
+        <nav
+          className="flex items-center gap-1 sm:gap-2"
+          aria-label="Primary"
+        >
+          <a
+            href="/"
+            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-teal-900 transition hover:bg-teal-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+          >
+            Assess
+          </a>
+          <a
+            href="/chart"
+            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-teal-900 transition hover:bg-teal-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+          >
+            Chart
+          </a>
+          <p className="ml-1 hidden text-xs font-medium uppercase tracking-[0.16em] text-cyan-700 md:block">
+            BPPV pathway
+          </p>
+        </nav>
       </div>
     </header>
   );
