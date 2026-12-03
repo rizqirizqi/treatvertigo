@@ -52,10 +52,10 @@ function patternLabel(pattern: NystagmusPattern, side: Side): string {
   }
 }
 
-function patternDescription(pattern: NystagmusPattern, side: Side): string {
+function patternDescription(pattern: NystagmusPattern): string {
   switch (pattern) {
     case "upbeat_torsional":
-      return `Fast phase beats upward with torsion toward the ${side} (affected) ear — classic posterior canal.`;
+      return "";
     case "downbeat":
       return "Fast phase beats downward — anterior canal pattern.";
     case "horizontal_geotropic":
@@ -166,8 +166,8 @@ export function describeNystagmus(
     intensity: active ? intensity : 0,
     provocation,
     label: patternLabel(pattern, diagnosis.side),
-    description: patternDescription(pattern, diagnosis.side),
-    beatsPerSecond: fatigable ? 3.4 + intensity * 1.8 : 2.6 + intensity * 1.4,
+    description: patternDescription(pattern),
+    beatsPerSecond: fatigable ? 1.5 + intensity * 0.7 : 1.3 + intensity * 0.6,
     fatigable,
   };
 }
@@ -178,43 +178,40 @@ export function nystagmusOffsets(
   phase: number,
   intensity: number,
 ): { x: number; y: number; torsion: number } {
-  // Sawtooth: slow drift then quick corrective beat
+  // Sawtooth: slow drift (+1 → -1 over 82%) then fast corrective beat (-1 → +1 over 18%)
   const cycle = ((phase % 1) + 1) % 1;
-  const slowEnd = 0.7;
-  let saw: number;
-  if (cycle < slowEnd) {
-    saw = -1 + (cycle / slowEnd) * 2;
-  } else {
-    saw = 1 - ((cycle - slowEnd) / (1 - slowEnd)) * 2;
-  }
+  const slowEnd = 0.82;
+  const saw =
+    cycle < slowEnd
+      ? 1 - (cycle / slowEnd) * 2
+      : -1 + ((cycle - slowEnd) / (1 - slowEnd)) * 2;
 
-  // Larger amplitude so face + overlay are clearly readable
-  const amp = 0.028 * Math.max(0.35, intensity);
+  const amp = 0.016 * Math.max(0.4, intensity);
   const s = side === "right" ? -1 : 1;
 
   switch (pattern) {
     case "upbeat_torsional":
       return {
-        x: saw * amp * 0.35 * s,
+        x: saw * amp * 0.25 * s,
         y: saw * amp,
-        torsion: saw * 0.55 * intensity * s,
+        torsion: -s * saw * 0.55 * intensity,
       };
     case "downbeat":
       return {
         x: 0,
         y: -saw * amp,
-        torsion: saw * 0.12 * intensity,
+        torsion: -s * saw * 0.12 * intensity,
       };
     case "horizontal_geotropic":
       return {
-        x: saw * amp * 1.25 * s,
-        y: saw * amp * 0.12,
+        x: saw * amp * 1.15 * s,
+        y: saw * amp * 0.08,
         torsion: 0,
       };
     case "horizontal_ageotropic":
       return {
-        x: -saw * amp * 1.25 * s,
-        y: saw * amp * 0.1,
+        x: -saw * amp * 1.15 * s,
+        y: saw * amp * 0.08,
         torsion: 0,
       };
   }

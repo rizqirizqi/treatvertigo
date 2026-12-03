@@ -7,7 +7,9 @@ export default function HomePage() {
   return (
     <div
       className={`flex flex-1 flex-col bg-[#f0fdfa] text-[#134e4a] antialiased ${
-        phase === "assess" ? "min-h-0 overflow-hidden" : "min-h-[70vh]"
+        phase === "assess" || phase === "pathology" || phase === "treatment"
+          ? "min-h-0 overflow-hidden"
+          : "min-h-[70vh]"
       }`}
     >
       <App />

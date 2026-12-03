@@ -22,25 +22,12 @@ function SceneControls() {
   return (
     <OrbitControls
       enabled={!isDraggingCanal}
-      enablePan={false}
-      minDistance={1.6}
-      maxDistance={6}
-      maxPolarAngle={Math.PI * 0.88}
-      target={[0, 0.55, 0.1]}
+      enablePan
+      minDistance={0.8}
+      maxDistance={14}
+      maxPolarAngle={Math.PI}
+      target={[0, 0.45, 0.1]}
     />
-  );
-}
-
-function GroundShadow() {
-  return (
-    <mesh
-      rotation={[-Math.PI / 2, 0, 0]}
-      position={[0, -0.2, 0.15]}
-      receiveShadow
-    >
-      <circleGeometry args={[3.2, 48]} />
-      <meshStandardMaterial color="#d5e8ec" roughness={0.95} metalness={0} />
-    </mesh>
   );
 }
 
@@ -71,9 +58,7 @@ export function SimulationCanvas({
           {side === "right" ? "Right" : "Left"}
           <span className={compact ? "hidden sm:inline" : ""}> labyrinth</span>
         </p>
-        <ul
-          className={`mt-1 space-y-0.5 ${compact ? "hidden sm:block" : ""}`}
-        >
+        <ul className={`mt-1 space-y-0.5 ${compact ? "hidden sm:block" : ""}`}>
           <li className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-400" /> Posterior
           </li>
@@ -83,7 +68,7 @@ export function SimulationCanvas({
           <li className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-sky-400" /> Lateral
           </li>
-          {pathology && (
+          {(pathology || activeCanal || selectedCanal) && (
             <li className="flex items-center gap-1.5 pt-0.5">
               <span className="h-2 w-2 rounded-full bg-amber-500" /> Otoconia
             </li>
@@ -110,10 +95,15 @@ export function SimulationCanvas({
       <div className="pointer-events-none absolute bottom-2 left-2 right-2 z-10 flex flex-wrap gap-1.5 sm:bottom-3 sm:left-3 sm:right-3 sm:gap-2">
         <span className="rounded-md bg-teal-900/75 px-2 py-1 text-[10px] font-medium text-white backdrop-blur sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-[11px]">
           <span className="sm:hidden">Drag canal to move head</span>
-          <span className="hidden sm:inline">Click canal → drag: nod / turn</span>
+          <span className="hidden sm:inline">
+            Click canal → drag: nod / turn
+          </span>
         </span>
         <span className="hidden rounded-lg bg-teal-900/75 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur sm:inline">
           Shift + drag: tilt
+        </span>
+        <span className="hidden rounded-lg bg-slate-800/75 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur md:inline">
+          Right-drag: pan · Scroll: zoom
         </span>
         <span className="hidden rounded-lg bg-amber-700/80 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur md:inline">
           Debris follows gravity
@@ -126,7 +116,7 @@ export function SimulationCanvas({
       </div>
 
       <Canvas
-        camera={{ position: [2.2, 1.6, 2.6], fov: compact ? 42 : 38 }}
+        camera={{ position: [2.4, 1.5, 2.8], fov: compact ? 44 : 40 }}
         shadows={!compact}
         dpr={compact ? [1, 1.5] : [1, 2]}
         gl={{ antialias: true, toneMappingExposure: 1.05 }}
@@ -167,7 +157,6 @@ export function SimulationCanvas({
           activeCanal={activeCanal}
           pathology={pathology}
         />
-        <GroundShadow />
         <SceneControls />
       </Canvas>
     </div>

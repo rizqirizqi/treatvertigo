@@ -1,7 +1,12 @@
 import { ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { createLabyrinthPaths, samplePath } from "../../lib/canals";
+import {
+  commonCrusTop,
+  createLabyrinthPaths,
+  samplePath,
+  utriclePosition,
+} from "../../lib/canals";
 import type { CanalType, Pathology, Side } from "../../lib/types";
 import { useAppStore } from "../../lib/store";
 import { OtolithParticles } from "./OtolithParticles";
@@ -16,6 +21,7 @@ interface VestibularLabyrinthProps {
 function CanalTube({
   type,
   points,
+  cupulaT,
   color,
   active,
   selected,
@@ -24,6 +30,7 @@ function CanalTube({
 }: {
   type: CanalType;
   points: THREE.Vector3[];
+  cupulaT: number;
   color: string;
   active: boolean;
   selected: boolean;
@@ -37,10 +44,14 @@ function CanalTube({
     [points],
   );
 
-  const ampullaPos = useMemo(() => samplePath(points, 0.06), [points]);
+  const ampullaPos = useMemo(
+    () => samplePath(points, cupulaT),
+    [points, cupulaT],
+  );
   const emphasized = active || selected || hovered;
-  const outerRadius = emphasized ? 0.036 : 0.022;
-  const innerRadius = emphasized ? 0.02 : 0.012;
+  const outerRadius = emphasized ? 0.036 : 0.025;
+  const lumenRadius = emphasized ? 0.016 : 0.01;
+  const rimRadius = emphasized ? 0.041 : 0.028;
 
   return (
     <group
@@ -63,62 +74,82 @@ function CanalTube({
     >
       {/* Invisible fat hit tube for easier selection */}
       <mesh visible={false}>
-        <tubeGeometry args={[curve, 64, 0.06, 8, false]} />
+        <tubeGeometry args={[curve, 64, 0.075, 8, false]} />
         <meshBasicMaterial />
       </mesh>
 
-      <mesh>
-        <tubeGeometry args={[curve, 96, outerRadius, 14, false]} />
+      {/* Soft outer rim for canal silhouette */}
+      <mesh renderOrder={3}>
+        <tubeGeometry args={[curve, 112, rimRadius, 16, false]} />
         <meshPhysicalMaterial
           color={color}
           transparent
-          opacity={emphasized ? 0.55 : 0.18}
-          transmission={emphasized ? 0.5 : 0.25}
-          thickness={0.35}
-          roughness={0.12}
+          opacity={emphasized ? 0.22 : 0.14}
+          roughness={0.35}
           metalness={0.05}
           emissive={color}
-          emissiveIntensity={selected ? 0.7 : emphasized ? 0.45 : 0.06}
+          emissiveIntensity={selected ? 0.4 : emphasized ? 0.22 : 0.1}
+          depthWrite={false}
+          side={THREE.BackSide}
+        />
+      </mesh>
+
+      {/* Translucent glass duct wall so particles remain crisp inside */}
+      <mesh renderOrder={3}>
+        <tubeGeometry args={[curve, 112, outerRadius, 16, false]} />
+        <meshPhysicalMaterial
+          color={color}
+          transparent
+          opacity={emphasized ? 0.34 : 0.38}
+          roughness={0.18}
+          metalness={0.05}
+          clearcoat={0.6}
+          clearcoatRoughness={0.2}
+          emissive={color}
+          emissiveIntensity={selected ? 0.38 : emphasized ? 0.24 : 0.12}
           depthWrite={false}
           side={THREE.DoubleSide}
         />
       </mesh>
 
-      <mesh>
-        <tubeGeometry args={[curve, 96, innerRadius, 10, false]} />
+      {/* Subtle endolymph lumen core */}
+      <mesh renderOrder={2}>
+        <tubeGeometry args={[curve, 96, lumenRadius, 12, false]} />
         <meshPhysicalMaterial
-          color={emphasized ? "#ecfeff" : color}
+          color={emphasized ? "#f0fdfa" : "#ccfbf1"}
           transparent
-          opacity={emphasized ? 0.4 : 0.08}
-          roughness={0.2}
+          opacity={emphasized ? 0.16 : 0.14}
+          roughness={0.25}
           emissive={color}
-          emissiveIntensity={emphasized ? 0.25 : 0}
+          emissiveIntensity={emphasized ? 0.12 : 0.05}
           depthWrite={false}
         />
       </mesh>
 
-      <mesh position={ampullaPos}>
-        <sphereGeometry args={[emphasized ? 0.05 : 0.034, 20, 20]} />
+      {/* Ampulla bulge */}
+      <mesh position={ampullaPos} renderOrder={3}>
+        <sphereGeometry args={[emphasized ? 0.055 : 0.04, 24, 24]} />
         <meshPhysicalMaterial
           color={color}
           transparent
-          opacity={emphasized ? 0.8 : 0.25}
-          transmission={0.35}
-          thickness={0.4}
-          roughness={0.15}
+          opacity={emphasized ? 0.42 : 0.45}
+          roughness={0.18}
+          clearcoat={0.5}
           emissive={color}
-          emissiveIntensity={selected ? 0.55 : emphasized ? 0.35 : 0.05}
+          emissiveIntensity={selected ? 0.45 : emphasized ? 0.28 : 0.14}
+          depthWrite={false}
         />
       </mesh>
 
       {selected && (
-        <mesh position={ampullaPos}>
-          <ringGeometry args={[0.07, 0.085, 32]} />
+        <mesh position={ampullaPos} renderOrder={4}>
+          <ringGeometry args={[0.072, 0.088, 36]} />
           <meshBasicMaterial
             color="#ffffff"
             transparent
             opacity={0.85}
             side={THREE.DoubleSide}
+            depthWrite={false}
           />
         </mesh>
       )}
@@ -126,50 +157,84 @@ function CanalTube({
   );
 }
 
-function VestibuleCore({ pulse }: { pulse: boolean }) {
+function VestibuleCore({
+  side,
+  pulse,
+  utricleResolved,
+}: {
+  side: Side;
+  pulse: boolean;
+  utricleResolved: boolean;
+}) {
   const ref = useRef<THREE.Mesh>(null);
+  const utriclePos = useMemo(() => utriclePosition(), []);
+  const crusPos = useMemo(() => {
+    const top = commonCrusTop(side);
+    return top.clone().lerp(utriclePos, 0.5);
+  }, [side, utriclePos]);
 
   useFrame(({ clock }) => {
     if (!ref.current || !pulse) return;
-    const s = 1 + Math.sin(clock.elapsedTime * 2.2) * 0.03;
+    const s = 1 + Math.sin(clock.elapsedTime * 2.2) * 0.04;
     ref.current.scale.setScalar(s);
   });
 
   return (
     <group>
-      <mesh ref={ref}>
-        <sphereGeometry args={[0.1, 32, 32]} />
-        <meshPhysicalMaterial
-          color="#99f6e4"
-          transparent
-          opacity={0.4}
-          transmission={0.5}
-          thickness={0.5}
-          roughness={0.18}
-          emissive="#5eead4"
-          emissiveIntensity={0.15}
-        />
-      </mesh>
-      <mesh position={[0.02, 0.04, 0.03]}>
-        <sphereGeometry args={[0.055, 20, 20]} />
+      {/* Vestibule chamber */}
+      <mesh ref={ref} position={[0, 0, 0]} renderOrder={3}>
+        <sphereGeometry args={[0.105, 32, 32]} />
         <meshPhysicalMaterial
           color="#5eead4"
           transparent
-          opacity={0.55}
-          roughness={0.3}
+          opacity={0.32}
+          roughness={0.22}
+          clearcoat={0.35}
           emissive="#14b8a6"
           emissiveIntensity={0.2}
+          depthWrite={false}
         />
       </mesh>
-      <mesh position={[-0.02, -0.03, 0.02]}>
-        <sphereGeometry args={[0.04, 18, 18]} />
+      {/* Utricle (target home for repositioned debris) */}
+      <mesh
+        position={[utriclePos.x, utriclePos.y, utriclePos.z]}
+        renderOrder={3}
+      >
+        <sphereGeometry args={[0.068, 24, 24]} />
+        <meshPhysicalMaterial
+          color={utricleResolved ? "#4ade80" : "#99f6e4"}
+          transparent
+          opacity={utricleResolved ? 0.52 : 0.42}
+          roughness={0.25}
+          emissive={utricleResolved ? "#16a34a" : "#2dd4bf"}
+          emissiveIntensity={utricleResolved ? 0.55 : 0.25}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Saccule */}
+      <mesh position={[0, -0.055, 0.015]} renderOrder={3}>
+        <sphereGeometry args={[0.042, 20, 20]} />
         <meshPhysicalMaterial
           color="#2dd4bf"
           transparent
-          opacity={0.5}
-          roughness={0.35}
+          opacity={0.36}
+          roughness={0.32}
           emissive="#0d9488"
+          emissiveIntensity={0.18}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Common crus junction marker */}
+      <mesh position={[crusPos.x, crusPos.y, crusPos.z]} renderOrder={3}>
+        <sphereGeometry args={[0.032, 16, 16]} />
+        <meshPhysicalMaterial
+          color="#6ee7b7"
+          transparent
+          opacity={0.28}
+          roughness={0.25}
+          emissive="#34d399"
           emissiveIntensity={0.15}
+          depthWrite={false}
         />
       </mesh>
     </group>
@@ -183,8 +248,8 @@ export function VestibularLabyrinth({
   expanded = false,
 }: VestibularLabyrinthProps) {
   const groupRef = useRef<THREE.Group>(null);
-  const paths = useMemo(() => createLabyrinthPaths(), []);
-  const scale = expanded ? 1.35 : 0.6;
+  const paths = useMemo(() => createLabyrinthPaths(side), [side]);
+  const scale = expanded ? 0.95 : 0.5;
   const dragOrigin = useRef<{
     x: number;
     y: number;
@@ -197,6 +262,8 @@ export function VestibularLabyrinth({
   const setSelectedCanal = useAppStore((s) => s.setSelectedCanal);
   const setDraggingCanal = useAppStore((s) => s.setDraggingCanal);
   const setHeadPose = useAppStore((s) => s.setHeadPose);
+  const canalParticleT = useAppStore((s) => s.canalParticleT);
+  const phase = useAppStore((s) => s.phase);
   const { gl } = useThree();
 
   useEffect(() => {
@@ -274,41 +341,38 @@ export function VestibularLabyrinth({
 
   // Patient faces +Z: anatomical right ear is on −X (viewer's left)
   const xSign = side === "right" ? -1 : 1;
+  const particleCanal = activeCanal ?? selectedCanal;
+  const effectivePathology: Pathology = pathology ?? "canalithiasis";
+  const utricleResolved = phase === "treatment" && canalParticleT >= 0.91;
 
   return (
     <group
       ref={groupRef}
-      position={[xSign * 0.2, 0.01, 0.01]}
-      scale={[xSign * scale, scale, scale]}
-      rotation={[0.1, xSign * 0.25, 0]}
+      position={[xSign * (expanded ? 0.48 : 0.26), 0.02, 0.04]}
+      scale={[scale, scale, scale]}
     >
-      <mesh position={[0.05, 0, -0.05]} rotation={[0, 0.4, 0]}>
-        <circleGeometry args={[0.55, 32]} />
-        <meshBasicMaterial
-          color="#ecfeff"
-          transparent
-          opacity={0.35}
-          depthWrite={false}
-        />
-      </mesh>
-
-      <VestibuleCore pulse={Boolean(activeCanal || selectedCanal)} />
+      <VestibuleCore
+        side={side}
+        pulse={Boolean(activeCanal || selectedCanal)}
+        utricleResolved={utricleResolved}
+      />
 
       {paths.map((canal) => (
         <group key={canal.type}>
           <CanalTube
             type={canal.type}
             points={canal.points}
+            cupulaT={canal.cupulaT}
             color={canal.color}
             active={activeCanal === canal.type}
             selected={selectedCanal === canal.type}
             onSelect={handleSelect}
             onDragStart={handleDragStart}
           />
-          {activeCanal === canal.type && pathology && (
+          {particleCanal === canal.type && (
             <OtolithParticles
               canal={canal}
-              pathology={pathology}
+              pathology={effectivePathology}
               labyrinthRef={groupRef}
               highlighted
             />

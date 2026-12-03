@@ -29,7 +29,7 @@ function AnimatedEye({
   getOffset: () => { x: number; y: number; torsion: number };
 }) {
   const pupilGroup = useRef<THREE.Group>(null);
-  const irisRef = useRef<THREE.Mesh>(null);
+  const irisRef = useRef<THREE.Group>(null);
 
   useFrame(() => {
     if (!pupilGroup.current) return;
@@ -38,14 +38,14 @@ function AnimatedEye({
     pupilGroup.current.position.y = offset.y;
     pupilGroup.current.rotation.z = offset.torsion;
     if (irisRef.current) {
-      irisRef.current.rotation.z = offset.torsion * 0.6;
+      irisRef.current.rotation.z = offset.torsion * 0.4;
     }
   });
 
   return (
-    <group position={[x, 0.04, 0.255]}>
+    <group position={[x, 0.045, 0.286]}>
       <mesh>
-        <sphereGeometry args={[0.038, 20, 20]} />
+        <sphereGeometry args={[0.042, 24, 24]} />
         <meshPhysicalMaterial
           color={EYE_WHITE}
           roughness={0.2}
@@ -53,17 +53,24 @@ function AnimatedEye({
         />
       </mesh>
 
-      <group ref={pupilGroup} position={[0, 0, 0.028]}>
-        <mesh ref={irisRef}>
-          <sphereGeometry args={[0.018, 16, 16]} />
-          <meshStandardMaterial color={IRIS} roughness={0.35} />
-        </mesh>
-        <mesh position={[0, 0, 0.012]}>
-          <sphereGeometry args={[0.008, 12, 12]} />
+      <group ref={pupilGroup} position={[0, 0, 0.029]}>
+        <group ref={irisRef}>
+          <mesh scale={[1, 1, 0.7]}>
+            <sphereGeometry args={[0.019, 18, 18]} />
+            <meshStandardMaterial color={IRIS} roughness={0.35} />
+          </mesh>
+          {/* Subtle iris radial landmark so torsional nystagmus reads clearly */}
+          <mesh position={[0, 0.011, 0.008]} scale={[0.25, 0.9, 0.4]}>
+            <boxGeometry args={[0.006, 0.008, 0.006]} />
+            <meshStandardMaterial color="#253b31" roughness={0.4} />
+          </mesh>
+        </group>
+        <mesh position={[0, 0, 0.011]} scale={[1, 1, 0.7]}>
+          <sphereGeometry args={[0.0095, 12, 12]} />
           <meshStandardMaterial color="#0f172a" />
         </mesh>
-        <mesh position={[0.006, 0.006, 0.014]}>
-          <sphereGeometry args={[0.0035, 8, 8]} />
+        <mesh position={[0.0055, 0.0055, 0.016]}>
+          <sphereGeometry args={[0.0038, 8, 8]} />
           <meshStandardMaterial
             color="#ffffff"
             emissive="#ffffff"
@@ -73,11 +80,11 @@ function AnimatedEye({
       </group>
 
       <mesh
-        position={[0, 0.032, 0.01]}
-        rotation={[0.2, 0, 0]}
-        scale={[1.1, 0.35, 0.5]}
+        position={[0, 0.038, 0.014]}
+        rotation={[0.35, 0, 0]}
+        scale={[1.02, 0.12, 0.55]}
       >
-        <sphereGeometry args={[0.03, 12, 8]} />
+        <sphereGeometry args={[0.034, 16, 10]} />
         <meshPhysicalMaterial color={SKIN_SHADOW} roughness={0.55} />
       </mesh>
     </group>
@@ -88,6 +95,8 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
   const setNystagmusLive = useAppStore((s) => s.setNystagmusLive);
 
   const clockRef = useRef(0);
+  const beatPhaseRef = useRef(0);
+  const blendRef = useRef(0);
   const boutStartRef = useRef<number | null>(null);
   const lastProvocationRef = useRef(0);
   const lastStepRef = useRef(-1);
@@ -143,7 +152,10 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
       (state.active && stepChanged) ||
       (state.active && boutKeyChanged);
 
-    if (shouldRestartBout) boutStartRef.current = clockRef.current;
+    if (shouldRestartBout) {
+      boutStartRef.current = clockRef.current;
+      beatPhaseRef.current = 0;
+    }
     if (!state.active) boutStartRef.current = null;
 
     lastProvocationRef.current = state.provocation;
@@ -159,63 +171,61 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
         ? 1
         : pathologyFatigueFactor(pathology, elapsed);
     const intensity = state.active ? state.intensity * fatigue : 0;
+    const isBeating = Boolean(state.pattern) && intensity > 0.18;
 
     setNystagmusLive({
-      active: intensity > 0.18,
+      active: isBeating,
       label: state.label,
       description: state.description,
       intensity,
+      beatsPerSecond: state.beatsPerSecond,
       pattern: state.pattern,
     });
 
-    if (!state.pattern || intensity <= 0.08) {
+    if (!isBeating || !state.pattern) {
+      blendRef.current = THREE.MathUtils.damp(blendRef.current, 0, 12, delta);
       offsetRef.current.x = THREE.MathUtils.damp(
         offsetRef.current.x,
         0,
-        10,
+        12,
         delta,
       );
       offsetRef.current.y = THREE.MathUtils.damp(
         offsetRef.current.y,
         0,
-        10,
+        12,
         delta,
       );
       offsetRef.current.torsion = THREE.MathUtils.damp(
         offsetRef.current.torsion,
         0,
-        10,
+        12,
         delta,
       );
+      if (Math.abs(offsetRef.current.x) < 1e-4) offsetRef.current.x = 0;
+      if (Math.abs(offsetRef.current.y) < 1e-4) offsetRef.current.y = 0;
+      if (Math.abs(offsetRef.current.torsion) < 1e-4)
+        offsetRef.current.torsion = 0;
       return;
     }
 
-    const beatPhase = clockRef.current * state.beatsPerSecond;
-    const target = nystagmusOffsets(state.pattern, side, beatPhase, intensity);
-    offsetRef.current.x = THREE.MathUtils.damp(
-      offsetRef.current.x,
-      target.x,
-      22,
-      delta,
+    blendRef.current = THREE.MathUtils.damp(blendRef.current, 1, 14, delta);
+    beatPhaseRef.current += delta * state.beatsPerSecond;
+    const target = nystagmusOffsets(
+      state.pattern,
+      side,
+      beatPhaseRef.current,
+      intensity,
     );
-    offsetRef.current.y = THREE.MathUtils.damp(
-      offsetRef.current.y,
-      target.y,
-      22,
-      delta,
-    );
-    offsetRef.current.torsion = THREE.MathUtils.damp(
-      offsetRef.current.torsion,
-      target.torsion,
-      22,
-      delta,
-    );
+    offsetRef.current.x = target.x * blendRef.current;
+    offsetRef.current.y = target.y * blendRef.current;
+    offsetRef.current.torsion = target.torsion * blendRef.current;
   });
 
   return (
     <group>
-      <AnimatedEye x={0.1} getOffset={getOffset} />
-      <AnimatedEye x={-0.1} getOffset={getOffset} />
+      <AnimatedEye x={0.105} getOffset={getOffset} />
+      <AnimatedEye x={-0.105} getOffset={getOffset} />
     </group>
   );
 }

@@ -8,35 +8,38 @@ function EyeCloseup({
   pattern,
   side,
   intensity,
+  beatsPerSecond,
 }: {
   active: boolean;
   pattern: NystagmusPattern | null;
   side: Side;
   intensity: number;
+  beatsPerSecond: number;
 }) {
   const pupilRef = useRef<HTMLDivElement>(null);
   const irisRef = useRef<HTMLDivElement>(null);
   const startRef = useRef(performance.now());
 
   useEffect(() => {
+    startRef.current = performance.now();
     let frame = 0;
 
     function tick(now: number) {
       frame = requestAnimationFrame(tick);
       if (!pupilRef.current || !irisRef.current) return;
 
-      if (!active || !pattern || intensity < 0.1) {
+      if (!active || !pattern || intensity < 0.18) {
         pupilRef.current.style.transform = "translate(-50%, -50%)";
         irisRef.current.style.transform = "translate(-50%, -50%) rotate(0deg)";
         return;
       }
 
       const elapsed = (now - startRef.current) / 1000;
-      const bps = 3 + intensity * 1.5;
+      const bps = beatsPerSecond > 0 ? beatsPerSecond : 1.5 + intensity * 0.7;
       const offset = nystagmusOffsets(pattern, side, elapsed * bps, intensity);
-      const px = offset.x * 1200;
-      const py = offset.y * 1200;
-      const deg = offset.torsion * 55;
+      const px = offset.x * 750;
+      const py = -offset.y * 750;
+      const deg = -offset.torsion * 55;
 
       pupilRef.current.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px))`;
       irisRef.current.style.transform = `translate(calc(-50% + ${px * 0.85}px), calc(-50% + ${py * 0.85}px)) rotate(${deg}deg)`;
@@ -44,7 +47,7 @@ function EyeCloseup({
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [active, pattern, side, intensity]);
+  }, [active, pattern, side, intensity, beatsPerSecond]);
 
   return (
     <div
@@ -55,15 +58,20 @@ function EyeCloseup({
     >
       <div
         ref={irisRef}
-        className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full"
+        className="absolute left-1/2 top-1/2 h-8 w-8 rounded-full"
         style={{
+          transform: "translate(-50%, -50%)",
           background:
             "radial-gradient(circle at 35% 35%, #6b8f7a 0%, #3d5a4c 55%, #1f2f28 100%)",
         }}
-      />
+      >
+        <span className="absolute left-1/2 top-0.5 h-2.5 w-0.5 -translate-x-1/2 rounded-full bg-emerald-950/60" />
+        <span className="absolute bottom-0.5 left-1/2 h-2 w-0.5 -translate-x-1/2 rounded-full bg-emerald-950/45" />
+      </div>
       <div
         ref={pupilRef}
-        className="absolute left-1/2 top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-950"
+        className="absolute left-1/2 top-1/2 h-3.5 w-3.5 rounded-full bg-slate-950"
+        style={{ transform: "translate(-50%, -50%)" }}
       />
       <div className="pointer-events-none absolute left-[28%] top-[28%] h-2 w-2 rounded-full bg-white/70" />
     </div>
@@ -72,8 +80,6 @@ function EyeCloseup({
 
 export function NystagmusOverlay({ side }: { side: Side }) {
   const live = useAppStore((s) => s.nystagmusLive);
-  const forceNystagmus = useAppStore((s) => s.forceNystagmus);
-  const setForceNystagmus = useAppStore((s) => s.setForceNystagmus);
 
   return (
     <div className="pointer-events-auto absolute right-3 top-3 z-10 w-[210px] rounded-xl bg-white/90 p-3 text-xs text-teal-950 shadow-sm backdrop-blur">
@@ -94,35 +100,28 @@ export function NystagmusOverlay({ side }: { side: Side }) {
         />
       </div>
 
-      <div className="mb-2 flex justify-center gap-3">
+      <div className="flex justify-center gap-3">
         <EyeCloseup
           active={live.active}
           pattern={live.pattern}
           side={side}
           intensity={live.intensity}
+          beatsPerSecond={live.beatsPerSecond}
         />
         <EyeCloseup
           active={live.active}
           pattern={live.pattern}
           side={side}
           intensity={live.intensity}
+          beatsPerSecond={live.beatsPerSecond}
         />
       </div>
 
-      <p className="leading-relaxed text-teal-900/75">{live.description}</p>
-
-      <button
-        type="button"
-        onClick={() => setForceNystagmus(!forceNystagmus)}
-        className={`mt-2 w-full cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${
-          forceNystagmus
-            ? "bg-rose-600 text-white hover:bg-rose-700"
-            : "border border-teal-200 bg-white text-teal-900 hover:bg-teal-50"
-        }`}
-        aria-pressed={forceNystagmus}
-      >
-        {forceNystagmus ? "Stop forced nystagmus" : "Simulate nystagmus now"}
-      </button>
+      {live.description ? (
+        <p className="mt-2 leading-relaxed text-teal-900/75">
+          {live.description}
+        </p>
+      ) : null}
     </div>
   );
 }

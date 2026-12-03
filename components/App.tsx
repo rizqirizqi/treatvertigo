@@ -10,7 +10,9 @@ export function App() {
   return (
     <main
       className={
-        phase === "assess" ? "flex min-h-0 flex-1 flex-col" : "flex-1"
+        phase === "assess" || phase === "pathology" || phase === "treatment"
+          ? "flex min-h-0 flex-1 flex-col"
+          : "flex-1"
       }
     >
       {phase === "home" && <HomeHero />}

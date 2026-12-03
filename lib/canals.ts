@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CanalType } from "./types";
+import type { CanalType, Pathology, Side } from "./types";
 
 export interface CanalPath {
   type: CanalType;
@@ -7,75 +7,113 @@ export interface CanalPath {
   color: string;
   points: THREE.Vector3[];
   cupulaIndex: number;
+  cupulaT: number;
 }
 
-function ellipseArc(
-  center: THREE.Vector3,
-  radiusX: number,
-  radiusY: number,
-  axisA: THREE.Vector3,
-  axisB: THREE.Vector3,
-  startAngle: number,
-  endAngle: number,
-  segments = 64,
-): THREE.Vector3[] {
-  const a = axisA.clone().normalize();
-  const b = axisB.clone().normalize();
-  const points: THREE.Vector3[] = [];
+export function utriclePosition(): THREE.Vector3 {
+  return new THREE.Vector3(0, 0.01, 0.02);
+}
 
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    const angle = startAngle + (endAngle - startAngle) * t;
-    points.push(
-      center
-        .clone()
-        .addScaledVector(a, Math.cos(angle) * radiusX)
-        .addScaledVector(b, Math.sin(angle) * radiusY),
-    );
-  }
-
-  return points;
+export function commonCrusTop(side: Side): THREE.Vector3 {
+  const xSign = side === "right" ? -1 : 1;
+  return new THREE.Vector3(-xSign * 0.05, 0.21, -0.05);
 }
 
 /**
- * Anatomically stylized right labyrinth (local space).
- * Lateral ~30° pitched; vertical canals ~45° to sagittal.
+ * Anatomically aligned vestibular labyrinth in head-local coordinates:
+ * +Y = superior, +Z = anterior (nose), xSign = lateral (-X right, +X left).
+ *
+ * - Posterior canal: ~45° vertical plane (LARP/RALP); ampulla sits inferiorly
+ *   so upright gravity keeps debris near the cupula, Dix-Hallpike moves it
+ *   posterolaterally, and Epley rolls it over the apex down the common crus.
+ * - Anterior canal: ~45° vertical plane sharing the common crus with posterior.
+ * - Lateral canal: pitched ~30° upward anteriorly so upright/supine debris
+ *   settles in the posterior-lateral limb and BBQ/Gufoni rolls it medially
+ *   into the utricle.
  */
-export function createLabyrinthPaths(): CanalPath[] {
-  const vestibule = new THREE.Vector3(0, 0, 0);
+export function createLabyrinthPaths(side: Side = "right"): CanalPath[] {
+  const xSign = side === "right" ? -1 : 1;
+  const s = Math.SQRT1_2;
+  const vSup = new THREE.Vector3(0, 1, 0);
+  const utricle = utriclePosition();
+  const crusTop = commonCrusTop(side);
 
-  const lateral = ellipseArc(
-    vestibule.clone().add(new THREE.Vector3(0.02, 0.01, 0.01)),
-    0.32,
-    0.26,
-    new THREE.Vector3(1, 0.15, 0).normalize(),
-    new THREE.Vector3(0, 0.35, 1).normalize(),
-    -0.2 * Math.PI,
-    1.55 * Math.PI,
-    72,
-  );
+  // Posterior: anteromedial ↔ posterolateral (~45° to sagittal)
+  const uAnteromedial = new THREE.Vector3(-xSign * s, 0, s);
+  const postPt = (am: number, sup: number) =>
+    new THREE.Vector3()
+      .addScaledVector(uAnteromedial, am)
+      .addScaledVector(vSup, sup);
 
-  const posterior = ellipseArc(
-    vestibule.clone().add(new THREE.Vector3(-0.06, 0.02, -0.08)),
-    0.3,
-    0.28,
-    new THREE.Vector3(0.55, 0.1, -0.83).normalize(),
-    new THREE.Vector3(0.05, 0.98, 0.18).normalize(),
-    0.05 * Math.PI,
-    1.78 * Math.PI,
-    72,
-  );
+  const posterior = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(0, -0.03, 0.01),
+      postPt(-0.08, -0.14), // ampulla / cupula
+      postPt(-0.19, -0.21), // upright resting trough
+      postPt(-0.35, -0.13),
+      postPt(-0.42, 0.04), // Dix-Hallpike dependent arc
+      postPt(-0.34, 0.2),
+      postPt(-0.18, 0.26), // superior apex
+      crusTop.clone(), // common crus top
+      utricle.clone(), // utricular exit
+    ],
+    false,
+    "catmullrom",
+    0.45,
+  ).getSpacedPoints(100);
 
-  const anterior = ellipseArc(
-    vestibule.clone().add(new THREE.Vector3(0.08, 0.04, 0.04)),
-    0.29,
-    0.26,
-    new THREE.Vector3(0.75, 0.12, 0.65).normalize(),
-    new THREE.Vector3(-0.12, 0.97, -0.2).normalize(),
-    -0.08 * Math.PI,
-    1.68 * Math.PI,
-    72,
+  // Anterior (superior): anterolateral ↔ posteromedial (~45° to sagittal)
+  const uAnterolateral = new THREE.Vector3(xSign * s, 0, s);
+  const antPt = (al: number, sup: number) =>
+    new THREE.Vector3()
+      .addScaledVector(uAnterolateral, al)
+      .addScaledVector(vSup, sup);
+
+  const anterior = new THREE.CatmullRomCurve3(
+    [
+      utricle.clone(),
+      antPt(0.07, 0.04), // anterior ampulla / cupula
+      antPt(0.13, 0.16),
+      antPt(0.12, 0.27),
+      antPt(0.02, 0.31), // superior apex (Deep Head Hang dependent)
+      antPt(-0.04, 0.27),
+      crusTop.clone(), // shared common crus top
+      utricle.clone(), // utricular exit
+    ],
+    false,
+    "catmullrom",
+    0.45,
+  ).getSpacedPoints(100);
+
+  // Lateral (horizontal): pitched ~30° upward anteriorly
+  const pitch30 = Math.PI / 6;
+  const uLateral = new THREE.Vector3(xSign, 0, 0);
+  const uAnterior30 = new THREE.Vector3(
+    0,
+    Math.sin(pitch30),
+    Math.cos(pitch30),
   );
+  const latPt = (lat: number, ant: number) =>
+    new THREE.Vector3()
+      .addScaledVector(uLateral, lat)
+      .addScaledVector(uAnterior30, ant);
+
+  const lateral = new THREE.CatmullRomCurve3(
+    [
+      utricle.clone(),
+      latPt(0.1, 0.14), // anterior ampulla / cupula
+      latPt(0.23, 0.11),
+      latPt(0.28, 0.0), // lateralmost arc (affected-ear-down dependent)
+      latPt(0.22, -0.14),
+      latPt(0.09, -0.18), // posterior-lateral trough (upright/supine)
+      latPt(-0.04, -0.11), // posterior-medial limb
+      latPt(-0.02, -0.03),
+      utricle.clone(), // posterior utricular exit
+    ],
+    false,
+    "catmullrom",
+    0.45,
+  ).getSpacedPoints(100);
 
   return [
     {
@@ -83,7 +121,8 @@ export function createLabyrinthPaths(): CanalPath[] {
       label: "Lateral (horizontal) canal",
       color: "#38bdf8",
       points: lateral,
-      cupulaIndex: 5,
+      cupulaIndex: 7,
+      cupulaT: 0.07,
     },
     {
       type: "posterior",
@@ -91,15 +130,27 @@ export function createLabyrinthPaths(): CanalPath[] {
       color: "#34d399",
       points: posterior,
       cupulaIndex: 7,
+      cupulaT: 0.07,
     },
     {
       type: "anterior",
       label: "Anterior canal",
       color: "#fbbf24",
       points: anterior,
-      cupulaIndex: 6,
+      cupulaIndex: 7,
+      cupulaT: 0.07,
     },
   ];
+}
+
+export function restingCanalT(
+  canal: CanalType | null | undefined,
+  pathology: Pathology | null | undefined,
+): number {
+  if (pathology === "cupulolithiasis") return 0.07;
+  if (canal === "lateral") return 0.58;
+  if (canal === "anterior") return 0.09;
+  return 0.16;
 }
 
 export function getPathLength(points: THREE.Vector3[]): number {
@@ -126,24 +177,32 @@ export function samplePath(points: THREE.Vector3[], t: number): THREE.Vector3 {
   return points[points.length - 1].clone();
 }
 
+const _sampleA = new THREE.Vector3();
+const _sampleB = new THREE.Vector3();
+
+/**
+ * Signed gravity projection along increasing `t` in world space.
+ * Positive means increasing `t` goes downhill with `worldGravity`.
+ */
 export function gravityAlongPath(
   points: THREE.Vector3[],
   particleT: number,
   worldGravity: THREE.Vector3,
   labyrinthMatrix: THREE.Matrix4,
 ): number {
-  const epsilon = 0.02;
-  const a = samplePath(points, Math.max(0, particleT - epsilon));
-  const b = samplePath(points, Math.min(1, particleT + epsilon));
-  const tangent = b.sub(a).normalize();
+  const epsilon = 0.015;
+  _sampleA
+    .copy(samplePath(points, Math.max(0, particleT - epsilon)))
+    .applyMatrix4(labyrinthMatrix);
+  _sampleB
+    .copy(samplePath(points, Math.min(1, particleT + epsilon)))
+    .applyMatrix4(labyrinthMatrix);
 
-  const normalMatrix = new THREE.Matrix3().getNormalMatrix(labyrinthMatrix);
-  const localGravity = worldGravity
-    .clone()
-    .applyMatrix3(normalMatrix)
-    .normalize();
+  const tangentWorld = _sampleB.sub(_sampleA);
+  if (tangentWorld.lengthSq() < 1e-10) return 0;
+  tangentWorld.normalize();
 
-  return -localGravity.dot(tangent);
+  return worldGravity.dot(tangentWorld);
 }
 
 export const canalLabels: Record<CanalType, string> = {

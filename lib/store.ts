@@ -9,6 +9,7 @@ import {
   type QuestionId,
 } from "./assessment";
 import { getManeuverSteps, neutralBody, neutralHead } from "./maneuvers";
+import { restingCanalT } from "./canals";
 import type { NystagmusPattern } from "./nystagmus";
 import type {
   AppPhase,
@@ -27,6 +28,7 @@ export interface NystagmusLive {
   label: string;
   description: string;
   intensity: number;
+  beatsPerSecond: number;
   pattern: NystagmusPattern | null;
 }
 
@@ -35,6 +37,7 @@ const quietNystagmus: NystagmusLive = {
   label: "No nystagmus",
   description: "Eyes are stable in this position.",
   intensity: 0,
+  beatsPerSecond: 0,
   pattern: null,
 };
 
@@ -56,6 +59,7 @@ interface AppState {
   forceNystagmus: boolean;
   nystagmusLive: NystagmusLive;
   nystagmusBoutKey: number;
+  simulationResetKey: number;
   setPhase: (phase: AppPhase) => void;
   answerQuestion: (questionId: QuestionId, value: string) => void;
   confirmTriggerPosition: (
@@ -82,6 +86,7 @@ interface AppState {
   setPlayingPathology: (playing: boolean) => void;
   setPlayingTreatment: (playing: boolean) => void;
   setManeuverStepIndex: (index: number) => void;
+  resetSimulation: () => void;
   goToPathology: () => void;
   goToTreatment: () => void;
   goToFollowup: () => void;
@@ -131,7 +136,7 @@ function finalizeAssessmentAnswers(
     maneuverStepIndex: 0,
     phase: complete ? "pathology" : "assess",
     isPlayingPathology: false,
-    canalParticleT: diagnosis?.pathology === "cupulolithiasis" ? 0.08 : 0.15,
+    canalParticleT: restingCanalT(diagnosis?.canal, diagnosis?.pathology),
     headPose: options?.keepPose && !complete ? state.headPose : neutralHead,
     bodyPose: options?.keepPose && !complete ? state.bodyPose : neutralBody,
     selectedCanal: diagnosis?.canal ?? answers.triggerCanal,
@@ -140,6 +145,7 @@ function finalizeAssessmentAnswers(
     forceNystagmus: false,
     nystagmusLive: quietNystagmus,
     nystagmusBoutKey: state.nystagmusBoutKey + 1,
+    simulationResetKey: state.simulationResetKey + 1,
   });
 }
 
@@ -155,12 +161,13 @@ let state: AppState = {
   maneuverSteps: [],
   maneuverStepIndex: 0,
   manualControl: null,
-  canalParticleT: 0.12,
+  canalParticleT: 0.16,
   selectedCanal: null,
   isDraggingCanal: false,
   forceNystagmus: false,
   nystagmusLive: quietNystagmus,
   nystagmusBoutKey: 0,
+  simulationResetKey: 0,
 
   setPhase: (phase) => assign({ phase }),
 
@@ -336,6 +343,10 @@ let state: AppState = {
       !state.isPlayingTreatment &&
       (finished || state.maneuverStepIndex === 0);
     const first = finished ? steps[0] : undefined;
+    const startT = restingCanalT(
+      state.diagnosis?.canal,
+      state.diagnosis?.pathology,
+    );
 
     assign({
       isPlayingTreatment: playing,
@@ -346,10 +357,10 @@ let state: AppState = {
       maneuverStepIndex: finished ? 0 : state.maneuverStepIndex,
       headPose: first?.pose ?? state.headPose,
       bodyPose: first?.body ?? state.bodyPose,
-      canalParticleT: restartFromStart
-        ? (first?.debrisT ??
-          (state.diagnosis?.pathology === "cupulolithiasis" ? 0.08 : 0.12))
-        : state.canalParticleT,
+      canalParticleT: restartFromStart ? startT : state.canalParticleT,
+      simulationResetKey: finished
+        ? state.simulationResetKey + 1
+        : state.simulationResetKey,
     });
   },
 
@@ -359,6 +370,27 @@ let state: AppState = {
       nystagmusBoutKey: current.nystagmusBoutKey + 1,
     })),
 
+  resetSimulation: () =>
+    patch((current) => {
+      const first =
+        current.phase === "treatment" ? current.maneuverSteps[0] : undefined;
+      return {
+        headPose: first?.pose ?? neutralHead,
+        bodyPose: first?.body ?? neutralBody,
+        canalParticleT: restingCanalT(
+          current.diagnosis?.canal,
+          current.diagnosis?.pathology,
+        ),
+        manualControl: null,
+        isPlayingPathology: false,
+        isPlayingTreatment: false,
+        maneuverStepIndex: 0,
+        forceNystagmus: false,
+        nystagmusLive: quietNystagmus,
+        simulationResetKey: current.simulationResetKey + 1,
+      };
+    }),
+
   goToPathology: () =>
     assign({
       phase: "pathology",
@@ -366,11 +398,16 @@ let state: AppState = {
       isPlayingTreatment: false,
       headPose: neutralHead,
       bodyPose: neutralBody,
+      canalParticleT: restingCanalT(
+        state.diagnosis?.canal,
+        state.diagnosis?.pathology,
+      ),
       selectedCanal: state.diagnosis?.canal ?? null,
       isDraggingCanal: false,
       forceNystagmus: false,
       nystagmusLive: quietNystagmus,
       nystagmusBoutKey: state.nystagmusBoutKey + 1,
+      simulationResetKey: state.simulationResetKey + 1,
     }),
 
   goToTreatment: () => {
@@ -383,13 +420,15 @@ let state: AppState = {
       maneuverStepIndex: 0,
       headPose: first?.pose ?? neutralHead,
       bodyPose: first?.body ?? neutralBody,
-      canalParticleT:
-        first?.debrisT ??
-        (state.diagnosis?.pathology === "cupulolithiasis" ? 0.08 : 0.12),
+      canalParticleT: restingCanalT(
+        state.diagnosis?.canal,
+        state.diagnosis?.pathology,
+      ),
       manualControl: null,
       isDraggingCanal: false,
       forceNystagmus: false,
       nystagmusBoutKey: state.nystagmusBoutKey + 1,
+      simulationResetKey: state.simulationResetKey + 1,
     });
   },
 
