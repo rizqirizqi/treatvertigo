@@ -21,13 +21,12 @@ export default function ChartPage() {
           />
 
           <div className="relative mx-auto w-full max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pb-14 sm:pt-12">
-            <p className="font-display text-4xl font-semibold tracking-tight text-teal-950 sm:text-5xl md:text-6xl">
-              Treat Vertigo
-            </p>
-            <h1 className="mt-3 max-w-2xl text-lg font-medium leading-snug text-teal-900/85 sm:mt-4 sm:text-2xl">
-              BPPV assessment chart — Dix-Hallpike first, then Supine Roll if
-              needed.
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-teal-950 sm:text-5xl md:text-6xl">
+              BPPV assessment chart
             </h1>
+            <p className="mt-3 max-w-2xl text-lg font-medium leading-snug text-teal-900/85 sm:mt-4 sm:text-2xl">
+              Dix-Hallpike first, then Supine Roll if needed.
+            </p>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-teal-800/75">
               Follow the same clinical pathway used in the interactive
               assessment: screen red flags, classify timing, test canals in
@@ -36,14 +35,8 @@ export default function ChartPage() {
 
             <div className="mt-6 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:gap-3">
               <a
-                href="/"
-                className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-teal-700 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-teal-700/20 transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
-              >
-                Start assessment
-              </a>
-              <a
                 href="#stage-dix"
-                className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-teal-200 bg-white/70 px-6 py-3.5 text-base font-semibold text-teal-900 backdrop-blur transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+                className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-teal-700 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-teal-700/20 transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
               >
                 Jump to Dix-Hallpike
               </a>
@@ -54,11 +47,19 @@ export default function ChartPage() {
         <div className="relative mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
           <BppvFlowchart />
 
-          <p className="mt-12 max-w-2xl text-sm leading-relaxed text-teal-800/60">
-            Educational pathway only — not a diagnostic device or substitute for
-            clinical judgment. Use local protocols for red-flag and stroke
-            workup decisions.
-          </p>
+          <div className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <p className="max-w-2xl text-sm leading-relaxed text-teal-800/60">
+              Educational pathway only — not a diagnostic device or substitute for
+              clinical judgment. Use local protocols for red-flag and stroke
+              workup decisions.
+            </p>
+            <a
+              href="/"
+              className="inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-teal-700 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-teal-700/20 transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+            >
+              Start assessment
+            </a>
+          </div>
         </div>
       </main>
     </div>

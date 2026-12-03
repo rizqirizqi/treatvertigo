@@ -96,12 +96,12 @@ export default function ReferencesPage() {
           />
 
           <div className="relative mx-auto w-full max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pb-14 sm:pt-12">
-            <p className="font-display text-4xl font-semibold tracking-tight text-teal-950 sm:text-5xl md:text-6xl">
-              Treat Vertigo
-            </p>
-            <h1 className="mt-3 max-w-2xl text-lg font-medium leading-snug text-teal-900/85 sm:mt-4 sm:text-2xl">
-              References behind the assessment pathway and maneuvers.
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-teal-950 sm:text-5xl md:text-6xl">
+              References
             </h1>
+            <p className="mt-3 max-w-2xl text-lg font-medium leading-snug text-teal-900/85 sm:mt-4 sm:text-2xl">
+              Sources behind the assessment pathway and maneuvers.
+            </p>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-teal-800/75">
               Guidelines, randomized trials, reviews, videos, and source PDFs
               that inform the BPPV flowchart, canal testing, and repositioning
@@ -114,12 +114,6 @@ export default function ReferencesPage() {
                 className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-teal-700 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-teal-700/20 transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
               >
                 Browse references
-              </a>
-              <a
-                href="/chart"
-                className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-teal-200 bg-white/70 px-6 py-3.5 text-base font-semibold text-teal-900 backdrop-blur transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
-              >
-                View chart
               </a>
             </div>
           </div>
