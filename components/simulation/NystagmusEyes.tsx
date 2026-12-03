@@ -128,12 +128,6 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
       debrisSpeed,
     } = useAppStore.getState();
 
-    if (nystagmusBoutKey !== lastBoutKeyRef.current) {
-      peakDebrisRef.current = 0;
-      lastMotionClockRef.current = null;
-      wasDebrisMovingRef.current = false;
-    }
-
     const effectiveDiagnosis =
       diagnosis ??
       (nystagmusPreview ? diagnosisFromPreview(nystagmusPreview) : null);
@@ -141,6 +135,20 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
     const effectivePathology =
       pathology ?? effectiveDiagnosis?.pathology ?? null;
     const isCanalithiasis = effectivePathology === "canalithiasis";
+
+    // New preview canal/side (e.g. Hang R → Hang L) barely moves settled debris,
+    // so seed a fatigable bout; otherwise clear peak from the previous bout.
+    if (nystagmusBoutKey !== lastBoutKeyRef.current) {
+      if (nystagmusPreview && isCanalithiasis) {
+        peakDebrisRef.current = 0.88;
+        lastMotionClockRef.current = clockRef.current;
+        wasDebrisMovingRef.current = false;
+      } else {
+        peakDebrisRef.current = 0;
+        lastMotionClockRef.current = null;
+        wasDebrisMovingRef.current = false;
+      }
+    }
 
     const currentStep = maneuverSteps[maneuverStepIndex];
     const treatmentStepProvokes =

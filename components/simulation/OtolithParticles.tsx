@@ -7,7 +7,7 @@ import {
   samplePath,
   type CanalPath,
 } from "../../lib/canals";
-import type { Pathology } from "../../lib/types";
+import type { Pathology, Side } from "../../lib/types";
 import { useAppStore } from "../../lib/store";
 
 interface OtolithParticlesProps {
@@ -15,6 +15,8 @@ interface OtolithParticlesProps {
   pathology: Pathology;
   labyrinthRef: React.RefObject<THREE.Group | null>;
   highlighted: boolean;
+  /** Labyrinth ear; changing side must re-trigger debris motion. */
+  side?: Side;
 }
 
 const PARTICLE_COUNT = 9;
@@ -42,6 +44,7 @@ export function OtolithParticles({
   pathology,
   labyrinthRef,
   highlighted,
+  side,
 }: OtolithParticlesProps) {
   const groupRef = useRef<THREE.Group>(null);
   const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
@@ -69,14 +72,16 @@ export function OtolithParticles({
     const startT = restingCanalT(canal.type, pathology);
     particleTs.current = spreadAround(startT, 0.02, 0.98);
     velocityRef.current = 0;
-    motionImpulseRef.current = 0;
+    // Side/canal re-entry (e.g. Hang R ↔ Hang L) needs a brief impulse —
+    // settled debris won't move enough on a small yaw change alone.
+    motionImpulseRef.current = 0.28;
     detachedRef.current = false;
     settledInUtricleRef.current = false;
     prevStepIdRef.current = null;
     lastReportedTRef.current = startT;
     prevScrubTRef.current = startT;
-    setDebrisSpeed(0);
-  }, [canal.type, pathology, simulationResetKey, setDebrisSpeed]);
+    setDebrisSpeed(0.28);
+  }, [canal.type, pathology, side, simulationResetKey, setDebrisSpeed]);
 
   useEffect(() => () => setDebrisSpeed(0), [setDebrisSpeed]);
 

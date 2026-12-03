@@ -383,6 +383,7 @@ export function VestibularLabyrinth({
               canal={canal}
               pathology={effectivePathology}
               labyrinthRef={groupRef}
+              side={side}
               highlighted
             />
           )}
