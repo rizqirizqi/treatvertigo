@@ -4,10 +4,20 @@ export default function Header() {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <a
           href="/"
-          className="font-display text-lg font-semibold tracking-tight text-teal-950 no-underline"
+          className="inline-flex items-center gap-2 no-underline"
           aria-label="Treat Vertigo home"
         >
-          Treat Vertigo
+          <img
+            src="/assets/brand/favicon.svg"
+            alt=""
+            width={32}
+            height={32}
+            className="h-8 w-8 shrink-0 rounded-lg"
+            decoding="async"
+          />
+          <span className="font-display text-lg font-semibold tracking-tight text-teal-950">
+            Treat Vertigo
+          </span>
         </a>
         <nav className="flex items-center gap-1 sm:gap-2" aria-label="Primary">
           <a
