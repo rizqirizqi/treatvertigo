@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   Plus,
   RotateCcw,
@@ -27,6 +28,8 @@ import type { CanalType, Side, TriggerFinding } from "../../lib/types";
 import { useAppStore } from "../../lib/store";
 import { SimulationCanvas } from "../simulation/SimulationCanvas";
 
+type ChartTestPhase = "dixHallpike" | "supineRoll";
+
 interface Preset {
   id: string;
   label: string;
@@ -36,7 +39,7 @@ interface Preset {
   side: Side;
 }
 
-const PRESETS: Preset[] = [
+const DIX_HALLPIKE_PRESETS: Preset[] = [
   {
     id: "dh-right",
     label: "Dix-Hallpike right",
@@ -53,11 +56,14 @@ const PRESETS: Preset[] = [
     canal: "posterior",
     side: "left",
   },
+];
+
+const ANTERIOR_PRESETS: Preset[] = [
   {
     id: "hang-right",
     label: "Deep hang right",
     shortLabel: "Hang R",
-    hint: "Chin up, little turn",
+    hint: "If DH downbeat — anterior",
     canal: "anterior",
     side: "right",
   },
@@ -65,10 +71,13 @@ const PRESETS: Preset[] = [
     id: "hang-left",
     label: "Deep hang left",
     shortLabel: "Hang L",
-    hint: "Chin up, little turn",
+    hint: "If DH downbeat — anterior",
     canal: "anterior",
     side: "left",
   },
+];
+
+const SUPINE_ROLL_PRESETS: Preset[] = [
   {
     id: "roll-right",
     label: "Supine roll right",
@@ -109,6 +118,78 @@ function findingForPattern(
   return findings.find((f) => f.canal === canal) ?? null;
 }
 
+function PresetRow({
+  presets,
+  findingKeys,
+  onPreview,
+  onToggle,
+}: {
+  presets: Preset[];
+  findingKeys: Set<string>;
+  onPreview: (preset: Preset) => void;
+  onToggle: (preset: Preset, isAdded: boolean, key: string) => void;
+}) {
+  return (
+    <div className="-mx-0.5 flex gap-1.5 overflow-x-auto pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-1.5 sm:overflow-visible sm:pb-0">
+      {presets.map((preset) => {
+        const key = findingKey({
+          canal: preset.canal,
+          side: preset.side,
+        });
+        const isAdded = findingKeys.has(key);
+        return (
+          <div
+            key={preset.id}
+            className={`flex min-h-10 shrink-0 items-stretch overflow-hidden rounded-lg border sm:min-h-0 sm:w-auto ${
+              isAdded
+                ? "border-teal-600 bg-teal-50"
+                : "border-teal-100 bg-teal-50/50"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onPreview(preset)}
+              className="min-w-0 flex-1 cursor-pointer px-2.5 py-1.5 text-left transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 active:bg-teal-100 sm:px-2"
+              aria-label={`Preview ${preset.label}`}
+            >
+              <span className="block text-xs font-semibold text-teal-950 sm:hidden">
+                {preset.shortLabel}
+              </span>
+              <span className="hidden text-xs font-semibold text-teal-950 sm:block">
+                {preset.label}
+              </span>
+              <span className="mt-0.5 hidden text-[10px] leading-snug text-teal-800/70 sm:block">
+                {preset.hint}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggle(preset, isAdded, key)}
+              className={`inline-flex w-9 shrink-0 cursor-pointer items-center justify-center border-l transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${
+                isAdded
+                  ? "border-teal-600 bg-teal-700 text-white hover:bg-teal-800"
+                  : "border-teal-100 bg-white text-teal-800 hover:bg-teal-100"
+              }`}
+              aria-label={
+                isAdded
+                  ? `Remove ${preset.label}`
+                  : `Add ${preset.label} as a triggering position`
+              }
+              aria-pressed={isAdded}
+            >
+              {isAdded ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Plus className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function PositionalTriggerStep() {
   const headPose = useAppStore((s) => s.headPose);
   const bodyPose = useAppStore((s) => s.bodyPose);
@@ -127,6 +208,8 @@ export function PositionalTriggerStep() {
   const [primaryKey, setPrimaryKey] = useState<string | null>(null);
   const [observedPattern, setObservedPattern] =
     useState<ObservedNystagmusPattern | null>(null);
+  const [chartPhase, setChartPhase] = useState<ChartTestPhase>("dixHallpike");
+  const [didInitPose, setDidInitPose] = useState(false);
 
   const inference = useMemo(
     () => inferCanalFromPose(bodyPose, headPose),
@@ -148,6 +231,10 @@ export function PositionalTriggerStep() {
   );
   const primaryFinding =
     findings.find((f) => findingKey(f) === activePrimaryKey) ?? findings[0];
+  const hasVerticalFinding = findings.some(
+    (f) => f.canal === "posterior" || f.canal === "anterior",
+  );
+  const hasLateralFinding = findings.some((f) => f.canal === "lateral");
 
   const previewSource = useMemo(() => {
     if (observedPattern) {
@@ -212,6 +299,23 @@ export function PositionalTriggerStep() {
     );
   }, [askPattern, patternOptions]);
 
+  useEffect(() => {
+    if (didInitPose) return;
+    const first = DIX_HALLPIKE_PRESETS[0];
+    if (!first) return;
+    const pose = provocativePoseFor(first.canal, first.side);
+    setManualControl(null);
+    setPatientPose({ head: pose.head, body: pose.body });
+    setNystagmusPreview({
+      canal: first.canal,
+      side: first.side,
+      pathology: pathologyForObservedPattern(
+        defaultPatternForCanal(first.canal),
+      ),
+    });
+    setDidInitPose(true);
+  }, [didInitPose, setManualControl, setPatientPose, setNystagmusPreview]);
+
   function handlePresetPreview(preset: Preset) {
     const pose = provocativePoseFor(preset.canal, preset.side);
     setManualControl(null);
@@ -252,6 +356,11 @@ export function PositionalTriggerStep() {
     });
   }
 
+  function handleTogglePreset(preset: Preset, isAdded: boolean, key: string) {
+    if (isAdded) handleRemoveFinding(key);
+    else handleAddPreset(preset);
+  }
+
   function handleSelectPattern(pattern: ObservedNystagmusPattern) {
     setObservedPattern(pattern);
     const matched = findingForPattern(
@@ -267,6 +376,20 @@ export function PositionalTriggerStep() {
     }
   }
 
+  function handleGoToSupineRoll() {
+    setChartPhase("supineRoll");
+    const first = SUPINE_ROLL_PRESETS[0];
+    if (!first) return;
+    handlePresetPreview(first);
+  }
+
+  function handleBackToDixHallpike() {
+    setChartPhase("dixHallpike");
+    const first = DIX_HALLPIKE_PRESETS[0];
+    if (!first) return;
+    handlePresetPreview(first);
+  }
+
   function handleContinue() {
     if (findings.length === 0) return;
     if (askPattern && !observedPattern) return;
@@ -280,12 +403,7 @@ export function PositionalTriggerStep() {
       if (matched) primary = matched;
     }
 
-    confirmTriggerPosition(
-      primary.canal,
-      primary.side,
-      findings,
-      pattern,
-    );
+    confirmTriggerPosition(primary.canal, primary.side, findings, pattern);
   }
 
   const canContinue =
@@ -326,6 +444,41 @@ export function PositionalTriggerStep() {
         </div>
 
         <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto overflow-x-hidden sm:gap-2">
+          <div className="shrink-0 rounded-xl border border-teal-200 bg-gradient-to-br from-teal-50 to-cyan-50/80 px-2.5 py-2 sm:px-3 sm:py-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold sm:text-[11px] ${
+                  chartPhase === "dixHallpike"
+                    ? "bg-teal-700 text-white"
+                    : "bg-white text-teal-800"
+                }`}
+              >
+                1 · Dix-Hallpike
+              </span>
+              <ArrowRight className="h-3 w-3 text-teal-600" aria-hidden />
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold sm:text-[11px] ${
+                  chartPhase === "supineRoll"
+                    ? "bg-teal-700 text-white"
+                    : "bg-white text-teal-800"
+                }`}
+              >
+                2 · Supine Roll
+              </span>
+              <a
+                href="/chart"
+                className="ml-auto text-[10px] font-semibold text-cyan-800 underline-offset-2 hover:underline sm:text-[11px]"
+              >
+                View chart
+              </a>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-teal-900/80 sm:text-xs">
+              {chartPhase === "dixHallpike"
+                ? "Chart order: perform Dix-Hallpike first. Mark + if vertical ± torsional nystagmus appears."
+                : "Dix-Hallpike was negative or horizontal — now perform the Supine Roll for the lateral canal."}
+            </p>
+          </div>
+
           <div
             className={`shrink-0 rounded-xl border px-2.5 py-2 sm:px-3 sm:py-2.5 ${
               inference
@@ -358,9 +511,7 @@ export function PositionalTriggerStep() {
               </>
             ) : (
               <p className="mt-0.5 text-[11px] leading-snug text-teal-900/75 sm:text-xs">
-                Press + on each preset that triggers nystagmus. Eyes beat in
-                that pose — use direction to separate Dix-Hallpike from supine
-                roll.
+                Preview a preset, then press + if that pose triggers nystagmus.
               </p>
             )}
           </div>
@@ -466,7 +617,11 @@ export function PositionalTriggerStep() {
 
           <div className="shrink-0 rounded-xl border border-teal-100 bg-white/90 p-2 sm:p-2.5">
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-teal-950">Presets</h3>
+              <h3 className="text-xs font-semibold text-teal-950">
+                {chartPhase === "dixHallpike"
+                  ? "1 · Dix-Hallpike"
+                  : "2 · Supine Roll"}
+              </h3>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -494,67 +649,57 @@ export function PositionalTriggerStep() {
               </div>
             </div>
 
-            <div className="-mx-0.5 flex gap-1.5 overflow-x-auto pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-1.5 sm:overflow-visible sm:pb-0">
-              {PRESETS.map((preset) => {
-                const key = findingKey({
-                  canal: preset.canal,
-                  side: preset.side,
-                });
-                const isAdded = findingKeys.has(key);
-                return (
-                  <div
-                    key={preset.id}
-                    className={`flex min-h-10 shrink-0 items-stretch overflow-hidden rounded-lg border sm:min-h-0 sm:w-auto ${
-                      isAdded
-                        ? "border-teal-600 bg-teal-50"
-                        : "border-teal-100 bg-teal-50/50"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handlePresetPreview(preset)}
-                      className="min-w-0 flex-1 cursor-pointer px-2.5 py-1.5 text-left transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 active:bg-teal-100 sm:px-2"
-                      aria-label={`Preview ${preset.label}`}
-                    >
-                      <span className="block text-xs font-semibold text-teal-950 sm:hidden">
-                        {preset.shortLabel}
-                      </span>
-                      <span className="hidden text-xs font-semibold text-teal-950 sm:block">
-                        {preset.label}
-                      </span>
-                      <span className="mt-0.5 hidden text-[10px] leading-snug text-teal-800/70 sm:block">
-                        {preset.hint}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        isAdded
-                          ? handleRemoveFinding(key)
-                          : handleAddPreset(preset)
-                      }
-                      className={`inline-flex w-9 shrink-0 cursor-pointer items-center justify-center border-l transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${
-                        isAdded
-                          ? "border-teal-600 bg-teal-700 text-white hover:bg-teal-800"
-                          : "border-teal-100 bg-white text-teal-800 hover:bg-teal-100"
-                      }`}
-                      aria-label={
-                        isAdded
-                          ? `Remove ${preset.label}`
-                          : `Add ${preset.label} as a triggering position`
-                      }
-                      aria-pressed={isAdded}
-                    >
-                      {isAdded ? (
-                        <Check className="h-3.5 w-3.5" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+            {chartPhase === "dixHallpike" ? (
+              <>
+                <PresetRow
+                  presets={DIX_HALLPIKE_PRESETS}
+                  findingKeys={findingKeys}
+                  onPreview={handlePresetPreview}
+                  onToggle={handleTogglePreset}
+                />
+                <p className="mb-1 mt-2 text-[10px] font-semibold uppercase tracking-wide text-teal-700">
+                  Optional · if DH shows vertical DOWN
+                </p>
+                <PresetRow
+                  presets={ANTERIOR_PRESETS}
+                  findingKeys={findingKeys}
+                  onPreview={handlePresetPreview}
+                  onToggle={handleTogglePreset}
+                />
+                <button
+                  type="button"
+                  onClick={handleGoToSupineRoll}
+                  className="mt-2 inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-semibold text-cyan-950 transition hover:bg-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-600"
+                >
+                  DH negative or horizontal
+                  <ArrowRight className="h-3.5 w-3.5" />
+                  Supine Roll
+                </button>
+                {hasVerticalFinding && !hasLateralFinding ? (
+                  <p className="mt-1.5 text-[11px] leading-snug text-teal-800/70">
+                    Vertical canal positive — you can continue, or still check
+                    Supine Roll if multi-canal is suspected.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <PresetRow
+                  presets={SUPINE_ROLL_PRESETS}
+                  findingKeys={findingKeys}
+                  onPreview={handlePresetPreview}
+                  onToggle={handleTogglePreset}
+                />
+                <button
+                  type="button"
+                  onClick={handleBackToDixHallpike}
+                  className="mt-2 inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs font-semibold text-teal-900 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to Dix-Hallpike
+                </button>
+              </>
+            )}
           </div>
 
           <div

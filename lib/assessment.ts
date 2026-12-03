@@ -226,7 +226,7 @@ export function getNextQuestion(answers: AssessmentAnswers): Question | null {
       id: "triggerPosition",
       title: "Which position triggers nystagmus?",
       description:
-        "Move into each provocative pose and watch for nystagmus. If both Dix-Hallpike and supine roll look positive, use beat direction to tell the canals apart.",
+        "Chart order: start with Dix-Hallpike. If it is negative or shows horizontal nystagmus, proceed to the Supine Roll for the lateral canal.",
       options: [],
       interactive: "pose",
     };
