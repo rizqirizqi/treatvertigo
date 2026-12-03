@@ -422,8 +422,8 @@ export function PositionalTriggerStep() {
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-none lg:gap-3">
-        <div className="relative flex min-h-[38svh] flex-col sm:min-h-0 lg:min-h-0">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1.15fr)] gap-2 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-none lg:gap-3">
+        <div className="relative z-0 flex min-h-0 flex-col overflow-hidden">
           <div className="min-h-0 flex-1 [&_>div]:h-full [&_>div]:min-h-0">
             <SimulationCanvas
               side={previewSide}
@@ -435,7 +435,7 @@ export function PositionalTriggerStep() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto overflow-x-hidden sm:gap-2">
+        <div className="relative z-10 flex min-h-0 flex-col gap-1.5 overflow-y-auto overflow-x-hidden overscroll-contain sm:gap-2">
           <div className="shrink-0 rounded-xl border border-teal-200 bg-gradient-to-br from-teal-50 to-cyan-50/80 px-2.5 py-2 sm:px-3 sm:py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
