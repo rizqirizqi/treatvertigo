@@ -102,7 +102,7 @@ export function SimulationCanvas({
 
       <div className="pointer-events-none absolute bottom-2 left-2 right-2 z-10 flex flex-wrap gap-1.5 sm:bottom-3 sm:left-3 sm:right-3 sm:gap-2">
         <span className="rounded-md bg-teal-900/75 px-2 py-1 text-[10px] font-medium text-white backdrop-blur sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-[11px]">
-          <span className="sm:hidden">Drag canal to move head</span>
+          <span className="sm:hidden">Drag canal · 2-finger pan/zoom</span>
           <span className="hidden sm:inline">
             Click canal → drag: nod / turn
           </span>
@@ -111,7 +111,7 @@ export function SimulationCanvas({
           Shift + drag: tilt
         </span>
         <span className="hidden rounded-lg bg-slate-800/75 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur md:inline">
-          Right-drag: pan · Scroll: zoom
+          Right-drag: pan · Scroll: zoom · 2-finger: pan/zoom
         </span>
         <span className="hidden rounded-lg bg-amber-700/80 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur md:inline">
           Debris follows gravity

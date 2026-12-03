@@ -12,12 +12,20 @@ interface OrbitControlsProps {
   target?: [number, number, number];
 }
 
+type PointerSample = {
+  id: number;
+  x: number;
+  y: number;
+};
+
 /**
  * Lightweight orbit controls (no @react-three/drei).
  * Drei's latest esm.sh build pulls react-dom@19.3.1 and conflicts with
  * Webstorio's pinned react@19.2.8.
  *
- * Left-drag: orbit · Right/middle-drag (or Ctrl+left): pan · Wheel: zoom
+ * 1-finger / left-drag: orbit
+ * 2-finger: pan + pinch zoom
+ * Right/middle-drag (or Ctrl+left): pan · Wheel: zoom
  */
 export function OrbitControls({
   enabled = true,
@@ -33,11 +41,14 @@ export function OrbitControls({
       camera.position.clone().sub(new THREE.Vector3(...target)),
     ),
   );
+  const pointers = useRef<PointerSample[]>([]);
   const pointer = useRef({
-    active: false,
-    mode: "orbit" as "orbit" | "pan",
+    mode: "none" as "none" | "orbit" | "pan" | "dollyPan",
     x: 0,
     y: 0,
+    midX: 0,
+    midY: 0,
+    distance: 0,
   });
   const targetVec = useRef(new THREE.Vector3(...target));
   const targetPropRef = useRef(target);
@@ -76,7 +87,10 @@ export function OrbitControls({
     minDistanceRef.current = minDistance;
     maxDistanceRef.current = maxDistance;
     maxPolarAngleRef.current = maxPolarAngle;
-    if (!enabled) pointer.current.active = false;
+    if (!enabled) {
+      pointers.current = [];
+      pointer.current.mode = "none";
+    }
   }, [enabled, enablePan, minDistance, maxDistance, maxPolarAngle]);
 
   useEffect(() => {
@@ -87,11 +101,112 @@ export function OrbitControls({
     const previousTouchAction = el.style.touchAction;
     el.style.touchAction = "none";
 
-    function getMode(event: PointerEvent): "orbit" | "pan" {
-      if (!enablePanRef.current) return "orbit";
-      if (event.button === 1 || event.button === 2 || event.ctrlKey)
-        return "pan";
-      return "orbit";
+    function pointerIndex(id: number) {
+      return pointers.current.findIndex((p) => p.id === id);
+    }
+
+    function upsertPointer(event: PointerEvent) {
+      const index = pointerIndex(event.pointerId);
+      if (index === -1) {
+        pointers.current.push({
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+        });
+        return;
+      }
+      pointers.current[index].x = event.clientX;
+      pointers.current[index].y = event.clientY;
+    }
+
+    function removePointer(event: PointerEvent) {
+      const index = pointerIndex(event.pointerId);
+      if (index !== -1) pointers.current.splice(index, 1);
+    }
+
+    function twoFingerState() {
+      const [a, b] = pointers.current;
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      return {
+        midX: (a.x + b.x) * 0.5,
+        midY: (a.y + b.y) * 0.5,
+        distance: Math.hypot(dx, dy) || 1,
+      };
+    }
+
+    function syncGestureFromPointers(event: PointerEvent) {
+      const count = pointers.current.length;
+      if (count === 0) {
+        pointer.current.mode = "none";
+        return;
+      }
+
+      if (count >= 2) {
+        const state = twoFingerState();
+        pointer.current.mode = "dollyPan";
+        pointer.current.midX = state.midX;
+        pointer.current.midY = state.midY;
+        pointer.current.distance = state.distance;
+        return;
+      }
+
+      // Single pointer: mouse middle/right/ctrl → pan, otherwise orbit.
+      const isMousePan =
+        event.pointerType !== "touch" &&
+        enablePanRef.current &&
+        (event.button === 1 || event.button === 2 || event.ctrlKey);
+      const sample = pointers.current[0];
+      pointer.current.mode = isMousePan ? "pan" : "orbit";
+      pointer.current.x = sample.x;
+      pointer.current.y = sample.y;
+    }
+
+    function applyPan(dx: number, dy: number) {
+      if (!enablePanRef.current) return;
+      const distance = spherical.current.radius;
+      const panSpeed = distance * 0.0015;
+      const { right, up } = scratch.current;
+
+      right.setFromMatrixColumn(camera.matrix, 0).normalize();
+      up.setFromMatrixColumn(camera.matrix, 1).normalize();
+
+      panOffset.current.addScaledVector(right, -dx * panSpeed);
+      panOffset.current.addScaledVector(up, dy * panSpeed);
+    }
+
+    function applyDollyAtClient(clientX: number, clientY: number, factor: number) {
+      const prevRadius = spherical.current.radius;
+      const nextRadius = THREE.MathUtils.clamp(
+        prevRadius * factor,
+        minDistanceRef.current,
+        maxDistanceRef.current,
+      );
+      if (nextRadius === prevRadius) return;
+
+      const dollyFactor = nextRadius / prevRadius;
+      const { ndc, plane, raycaster, cursorWorld, oldTarget, offset } =
+        scratch.current;
+
+      const rect = el.getBoundingClientRect();
+      ndc.set(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1,
+      );
+
+      offset.copy(targetVec.current).sub(camera.position).normalize();
+      plane.setFromNormalAndCoplanarPoint(offset, targetVec.current);
+      raycaster.setFromCamera(ndc, camera);
+
+      const hit = raycaster.ray.intersectPlane(plane, cursorWorld);
+      spherical.current.radius = nextRadius;
+
+      if (!hit) return;
+
+      oldTarget.copy(targetVec.current);
+      targetVec.current
+        .copy(cursorWorld)
+        .add(oldTarget.sub(cursorWorld).multiplyScalar(dollyFactor));
     }
 
     function handlePointerDown(event: PointerEvent) {
@@ -110,36 +225,60 @@ export function OrbitControls({
       }
       if (event.button === 2 || event.button === 1) event.preventDefault();
 
-      pointer.current.active = true;
-      pointer.current.mode = getMode(event);
-      pointer.current.x = event.clientX;
-      pointer.current.y = event.clientY;
+      upsertPointer(event);
+      syncGestureFromPointers(event);
       el.setPointerCapture(event.pointerId);
     }
 
     function handlePointerMove(event: PointerEvent) {
-      if (!pointer.current.active || !enabledRef.current) return;
+      if (!enabledRef.current || pointers.current.length === 0) return;
       if (useAppStore.getState().isDraggingCanal) {
-        pointer.current.active = false;
+        pointers.current = [];
+        pointer.current.mode = "none";
         return;
       }
+
+      const index = pointerIndex(event.pointerId);
+      if (index === -1) return;
+
+      pointers.current[index].x = event.clientX;
+      pointers.current[index].y = event.clientY;
+
+      if (pointer.current.mode === "dollyPan" && pointers.current.length >= 2) {
+        const state = twoFingerState();
+        const dx = state.midX - pointer.current.midX;
+        const dy = state.midY - pointer.current.midY;
+        const pinch =
+          state.distance > 0 && pointer.current.distance > 0
+            ? pointer.current.distance / state.distance
+            : 1;
+
+        applyPan(dx, dy);
+        if (Math.abs(1 - pinch) > 0.001) {
+          applyDollyAtClient(state.midX, state.midY, pinch);
+        }
+
+        pointer.current.midX = state.midX;
+        pointer.current.midY = state.midY;
+        pointer.current.distance = state.distance;
+        return;
+      }
+
+      if (pointer.current.mode === "pan") {
+        const dx = event.clientX - pointer.current.x;
+        const dy = event.clientY - pointer.current.y;
+        pointer.current.x = event.clientX;
+        pointer.current.y = event.clientY;
+        applyPan(dx, dy);
+        return;
+      }
+
+      if (pointer.current.mode !== "orbit") return;
+
       const dx = event.clientX - pointer.current.x;
       const dy = event.clientY - pointer.current.y;
       pointer.current.x = event.clientX;
       pointer.current.y = event.clientY;
-
-      if (pointer.current.mode === "pan") {
-        const distance = spherical.current.radius;
-        const panSpeed = distance * 0.0015;
-        const { right, up } = scratch.current;
-
-        right.setFromMatrixColumn(camera.matrix, 0).normalize();
-        up.setFromMatrixColumn(camera.matrix, 1).normalize();
-
-        panOffset.current.addScaledVector(right, -dx * panSpeed);
-        panOffset.current.addScaledVector(up, dy * panSpeed);
-        return;
-      }
 
       spherical.current.theta -= dx * 0.005;
       spherical.current.phi -= dy * 0.005;
@@ -151,49 +290,21 @@ export function OrbitControls({
     }
 
     function handlePointerUp(event: PointerEvent) {
-      pointer.current.active = false;
+      removePointer(event);
       if (el.hasPointerCapture(event.pointerId)) {
         el.releasePointerCapture(event.pointerId);
       }
+      syncGestureFromPointers(event);
     }
 
     function handleWheel(event: WheelEvent) {
       if (!enabledRef.current) return;
       event.preventDefault();
-
-      const prevRadius = spherical.current.radius;
-      const nextRadius = THREE.MathUtils.clamp(
-        prevRadius * (event.deltaY > 0 ? 1.08 : 0.92),
-        minDistanceRef.current,
-        maxDistanceRef.current,
+      applyDollyAtClient(
+        event.clientX,
+        event.clientY,
+        event.deltaY > 0 ? 1.08 : 0.92,
       );
-      if (nextRadius === prevRadius) return;
-
-      const dollyFactor = nextRadius / prevRadius;
-      const { ndc, plane, raycaster, cursorWorld, oldTarget, offset } =
-        scratch.current;
-
-      const rect = el.getBoundingClientRect();
-      ndc.set(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -((event.clientY - rect.top) / rect.height) * 2 + 1,
-      );
-
-      // World point under the cursor on the plane through the orbit target.
-      offset.copy(targetVec.current).sub(camera.position).normalize();
-      plane.setFromNormalAndCoplanarPoint(offset, targetVec.current);
-      raycaster.setFromCamera(ndc, camera);
-
-      const hit = raycaster.ray.intersectPlane(plane, cursorWorld);
-      spherical.current.radius = nextRadius;
-
-      if (!hit) return;
-
-      // Keep that point under the cursor by sliding the orbit target.
-      oldTarget.copy(targetVec.current);
-      targetVec.current
-        .copy(cursorWorld)
-        .add(oldTarget.sub(cursorWorld).multiplyScalar(dollyFactor));
     }
 
     function handleContextMenu(event: Event) {
