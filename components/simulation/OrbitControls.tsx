@@ -46,6 +46,11 @@ export function OrbitControls({
     right: new THREE.Vector3(),
     up: new THREE.Vector3(),
     offset: new THREE.Vector3(),
+    ndc: new THREE.Vector2(),
+    plane: new THREE.Plane(),
+    raycaster: new THREE.Raycaster(),
+    cursorWorld: new THREE.Vector3(),
+    oldTarget: new THREE.Vector3(),
   });
   // Keep enabled/pan/limits in refs so toggling (e.g. canal drag) does not
   // tear down listeners or re-init orbit state mid-interaction.
@@ -141,12 +146,46 @@ export function OrbitControls({
     function handleWheel(event: WheelEvent) {
       if (!enabledRef.current) return;
       event.preventDefault();
-      spherical.current.radius *= event.deltaY > 0 ? 1.08 : 0.92;
-      spherical.current.radius = THREE.MathUtils.clamp(
-        spherical.current.radius,
+
+      const prevRadius = spherical.current.radius;
+      const nextRadius = THREE.MathUtils.clamp(
+        prevRadius * (event.deltaY > 0 ? 1.08 : 0.92),
         minDistanceRef.current,
         maxDistanceRef.current,
       );
+      if (nextRadius === prevRadius) return;
+
+      const dollyFactor = nextRadius / prevRadius;
+      const {
+        ndc,
+        plane,
+        raycaster,
+        cursorWorld,
+        oldTarget,
+        offset,
+      } = scratch.current;
+
+      const rect = el.getBoundingClientRect();
+      ndc.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+
+      // World point under the cursor on the plane through the orbit target.
+      offset.copy(targetVec.current).sub(camera.position).normalize();
+      plane.setFromNormalAndCoplanarPoint(offset, targetVec.current);
+      raycaster.setFromCamera(ndc, camera);
+
+      const hit = raycaster.ray.intersectPlane(plane, cursorWorld);
+      spherical.current.radius = nextRadius;
+
+      if (!hit) return;
+
+      // Keep that point under the cursor by sliding the orbit target.
+      oldTarget.copy(targetVec.current);
+      targetVec.current
+        .copy(cursorWorld)
+        .add(oldTarget.sub(cursorWorld).multiplyScalar(dollyFactor));
     }
 
     function handleContextMenu(event: Event) {
