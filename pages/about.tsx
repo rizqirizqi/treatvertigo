@@ -38,10 +38,10 @@ export default function AboutPage() {
               I experienced BPPV myself. On the first day, the spinning came
               with heavy nausea and vomiting. I could barely move without the
               room tipping. For about a week after that, every turn of the head
-              or glance upward risked setting it off again. It was
-              disorienting, exhausting, and hard to explain to anyone who had
-              never felt it. I felt a little depressed too, like this might not
-              go away anytime soon.
+              or glance upward risked setting it off again. It was disorienting,
+              exhausting, and hard to explain to anyone who had never felt it. I
+              felt a little depressed too, like this might not go away anytime
+              soon.
             </p>
             <p>
               The first doctor mainly gave me medicines: betahistine, vitamin B
@@ -69,22 +69,22 @@ export default function AboutPage() {
               >
                 References
               </a>
-              ). For posterior canal BPPV, canalith repositioning like the
-              Epley often clears a Dix-Hallpike in roughly 80% of people within
-              a week, versus about 25% with a week of Brandt-Daroff exercises,
-              and success can climb to about 90-98% with repeat maneuvers. For
+              ). For posterior canal BPPV, canalith repositioning like the Epley
+              often clears a Dix-Hallpike in roughly 80% of people within a
+              week, versus about 25% with a week of Brandt-Daroff exercises, and
+              success can climb to about 90-98% with repeat maneuvers. For
               horizontal canal BPPV, barbecue roll and Gufoni both beat sham
-              treatment in randomized trials (around 60-70% immediate
-              conversion versus about 35% sham; some Gufoni trials report
-              roughly 76-84% recovery within a day). Those numbers helped me
-              see which maneuvers tend to excel in which cases.
+              treatment in randomized trials (around 60-70% immediate conversion
+              versus about 35% sham; some Gufoni trials report roughly 76-84%
+              recovery within a day). Those numbers helped me see which
+              maneuvers tend to excel in which cases.
             </p>
             <p>
               When I eventually tested myself against that pathway, my pattern
-              looked more like a right-sided Dix-Hallpike positive case.
-              Several Epley maneuvers over 1-2 weeks were what helped. I&apos;m
-              free of vertigo now, though I&apos;m still not sure whether it
-              will come back.
+              looked more like a right-sided Dix-Hallpike positive case. Several
+              Epley maneuvers over 1-2 weeks were what helped. I&apos;m free of
+              vertigo now, though I&apos;m still not sure whether it will come
+              back.
             </p>
             <p>
               That is why I built Treat Vertigo: the flowchart on the{" "}
@@ -96,12 +96,12 @@ export default function AboutPage() {
               </a>{" "}
               page, plus this 3D app so I could walk through assessment,
               visualize what is happening in the canals when vertigo is
-              triggered, and see how debris moves during treatment. I built
-              what I needed most during those days: a clear map of tests,
-              canals, and maneuvers while I was still dizzy and waiting for
-              the spinning to stop. I also hope it can help more people
-              understand what is happening if they experience vertigo for the
-              first time, the way I did.
+              triggered, and see how debris moves during treatment. I built what
+              I needed most during those days: a clear map of tests, canals, and
+              maneuvers while I was still dizzy and waiting for the spinning to
+              stop. I also hope it can help more people understand what is
+              happening if they experience vertigo for the first time, the way I
+              did.
             </p>
             <p>
               This is educational only. It is not a medical device, and it is
