@@ -39,7 +39,7 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-teal-100/80 bg-[#f0fdfa]/90 text-teal-950 shadow-sm backdrop-blur">
+    <header className="fixed inset-x-0 top-0 z-50 w-full border-b border-teal-100/80 bg-[#f0fdfa]/90 text-teal-950 shadow-sm backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <a
           href="/"

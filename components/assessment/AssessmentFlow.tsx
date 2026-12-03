@@ -4,7 +4,7 @@ import { countAnswered, getNextQuestion } from "../../lib/assessment";
 import { useAppStore } from "../../lib/store";
 import { PositionalTriggerStep } from "./PositionalTriggerStep";
 
-/** Fits under sticky header + compact footer on phone and desktop. */
+/** Fits under fixed header + compact footer on phone and desktop. */
 const STEP_SHELL =
   "mx-auto flex h-[calc(100dvh-7rem)] max-h-[calc(100dvh-7rem)] w-full flex-col overflow-hidden px-3 py-2 sm:h-[calc(100dvh-8.5rem)] sm:max-h-[calc(100dvh-8.5rem)] sm:px-4 sm:py-3";
 
