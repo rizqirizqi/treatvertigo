@@ -12,12 +12,9 @@ function sideLabel(side: Side): string {
 }
 
 function retestLabel(canal: CanalType | null, side: Side): string {
-  if (canal === "posterior")
-    return `${sideLabel(side)} Dix-Hallpike`;
-  if (canal === "anterior")
-    return `deep head hang (${sideLabel(side)})`;
-  if (canal === "lateral")
-    return `${sideLabel(side)} supine roll`;
+  if (canal === "posterior") return `${sideLabel(side)} Dix-Hallpike`;
+  if (canal === "anterior") return `deep head hang (${sideLabel(side)})`;
+  if (canal === "lateral") return `${sideLabel(side)} supine roll`;
   return "the original provocative positional test";
 }
 

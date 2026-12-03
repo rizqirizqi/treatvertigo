@@ -9,10 +9,7 @@ export default function Header() {
         >
           Treat Vertigo
         </a>
-        <nav
-          className="flex items-center gap-1 sm:gap-2"
-          aria-label="Primary"
-        >
+        <nav className="flex items-center gap-1 sm:gap-2" aria-label="Primary">
           <a
             href="/"
             className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-teal-900 transition hover:bg-teal-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"

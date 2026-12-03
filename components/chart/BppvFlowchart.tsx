@@ -119,7 +119,9 @@ function PathCard({
         {title}
       </h3>
       {body ? (
-        <p className="mt-1.5 text-sm leading-relaxed text-teal-900/75">{body}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-teal-900/75">
+          {body}
+        </p>
       ) : null}
       {children ? <div className="mt-4 space-y-3">{children}</div> : null}
     </div>
@@ -186,7 +188,10 @@ export function BppvFlowchart() {
         </ul>
       </nav>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm" aria-label="Legend">
+      <div
+        className="flex flex-wrap items-center gap-2 text-sm"
+        aria-label="Legend"
+      >
         <span className="rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-950">
           Decision
         </span>

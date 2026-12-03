@@ -50,7 +50,10 @@ export function HomeHero() {
           </a>
         </div>
 
-        <div id="how-it-works" className="mt-10 grid gap-5 sm:mt-16 sm:grid-cols-3 sm:gap-6">
+        <div
+          id="how-it-works"
+          className="mt-10 grid gap-5 sm:mt-16 sm:grid-cols-3 sm:gap-6"
+        >
           {[
             {
               icon: Activity,

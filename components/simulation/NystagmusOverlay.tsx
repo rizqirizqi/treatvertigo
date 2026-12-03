@@ -90,7 +90,9 @@ export function NystagmusOverlay({
   return (
     <div
       className={`pointer-events-auto absolute right-2 top-2 z-10 rounded-xl bg-white/90 text-teal-950 shadow-sm backdrop-blur sm:right-3 sm:top-3 ${
-        compact ? "w-[150px] p-2 text-[10px] sm:w-[190px] sm:p-2.5 sm:text-xs" : "w-[210px] p-3 text-xs"
+        compact
+          ? "w-[150px] p-2 text-[10px] sm:w-[190px] sm:p-2.5 sm:text-xs"
+          : "w-[210px] p-3 text-xs"
       }`}
     >
       <div className="mb-2 flex items-start justify-between gap-2">

@@ -1,4 +1,9 @@
-import { ArrowLeft, CalendarDays, CheckCircle2, ClipboardCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
+} from "lucide-react";
 import { getFollowupChecks } from "../../lib/followup";
 import { treatmentLabels } from "../../lib/maneuvers";
 import { useAppStore } from "../../lib/store";

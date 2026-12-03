@@ -10,10 +10,7 @@ import { canalLabels } from "./canals";
 
 /** Observed beat direction used to map trigger poses → canal. */
 export type ObservedNystagmusPattern =
-  | "up_torsional"
-  | "down"
-  | "geotropic"
-  | "ageotropic";
+  "up_torsional" | "down" | "geotropic" | "ageotropic";
 
 export function canalForObservedPattern(
   pattern: ObservedNystagmusPattern,
@@ -37,9 +34,7 @@ export function defaultPatternForCanal(
   return "geotropic";
 }
 
-export function observedPatternOptions(
-  findings: TriggerFinding[],
-): Array<{
+export function observedPatternOptions(findings: TriggerFinding[]): Array<{
   value: ObservedNystagmusPattern;
   label: string;
   hint: string;
@@ -476,12 +471,13 @@ export function applyTriggerPosition(
         ? "down"
         : null);
   const resolvedCanal = pattern ? canalForObservedPattern(pattern) : canal;
-  const matchingFinding =
-    [...unique.values()].find(
-      (f) => f.canal === resolvedCanal && f.side === side,
-    ) ??
-    [...unique.values()].find((f) => f.canal === resolvedCanal) ??
-    { canal: resolvedCanal, side };
+  const matchingFinding = [...unique.values()].find(
+    (f) => f.canal === resolvedCanal && f.side === side,
+  ) ??
+    [...unique.values()].find((f) => f.canal === resolvedCanal) ?? {
+      canal: resolvedCanal,
+      side,
+    };
 
   const next: AssessmentAnswers = {
     ...answers,

@@ -162,9 +162,9 @@ export default function ReferencesPage() {
           </div>
 
           <p className="mt-12 max-w-2xl text-sm leading-relaxed text-teal-800/60">
-            Educational bibliography only — not a diagnostic device or substitute
-            for clinical judgment. Prefer primary sources and local protocols when
-            making care decisions.
+            Educational bibliography only — not a diagnostic device or
+            substitute for clinical judgment. Prefer primary sources and local
+            protocols when making care decisions.
           </p>
         </div>
       </main>

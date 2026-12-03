@@ -148,12 +148,12 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
       phase === "treatment" &&
       Boolean(
         currentStep &&
-          stepProvokesNystagmus(
-            effectiveDiagnosis?.canal ?? null,
-            currentStep.body,
-            currentStep.pose,
-            effectiveSide,
-          ),
+        stepProvokesNystagmus(
+          effectiveDiagnosis?.canal ?? null,
+          currentStep.body,
+          currentStep.pose,
+          effectiveSide,
+        ),
       );
 
     const motionNow = debrisMotionIntensity(debrisSpeed);

@@ -94,8 +94,7 @@ export function OtolithParticles({
     particleTs.current = spreadAround(t, 0.02, 0.98);
     velocityRef.current = 0;
     // Large debris teleports (step seek) count as a brief motion bout
-    motionImpulseRef.current =
-      jump > 0.06 ? Math.min(0.42, jump * 1.8) : 0;
+    motionImpulseRef.current = jump > 0.06 ? Math.min(0.42, jump * 1.8) : 0;
     lastReportedTRef.current = t;
     prevScrubTRef.current = t;
     settledInUtricleRef.current = t >= 0.93;

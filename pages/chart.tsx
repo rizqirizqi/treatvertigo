@@ -49,8 +49,8 @@ export default function ChartPage() {
 
           <div className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <p className="max-w-2xl text-sm leading-relaxed text-teal-800/60">
-              Educational pathway only — not a diagnostic device or substitute for
-              clinical judgment. Use local protocols for red-flag and stroke
+              Educational pathway only — not a diagnostic device or substitute
+              for clinical judgment. Use local protocols for red-flag and stroke
               workup decisions.
             </p>
             <a

@@ -93,7 +93,8 @@ export function OrbitControls({
       if (!enabledRef.current) return;
       // Canal/head drag sets this synchronously; ignore so the view does not orbit.
       if (useAppStore.getState().isDraggingCanal) return;
-      if (event.button !== 0 && event.button !== 1 && event.button !== 2) return;
+      if (event.button !== 0 && event.button !== 1 && event.button !== 2)
+        return;
       if (event.button === 2 || event.button === 1) event.preventDefault();
 
       pointer.current.active = true;
@@ -156,14 +157,8 @@ export function OrbitControls({
       if (nextRadius === prevRadius) return;
 
       const dollyFactor = nextRadius / prevRadius;
-      const {
-        ndc,
-        plane,
-        raycaster,
-        cursorWorld,
-        oldTarget,
-        offset,
-      } = scratch.current;
+      const { ndc, plane, raycaster, cursorWorld, oldTarget, offset } =
+        scratch.current;
 
       const rect = el.getBoundingClientRect();
       ndc.set(

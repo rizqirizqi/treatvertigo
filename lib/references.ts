@@ -1,4 +1,5 @@
-export type ReferenceKind = "guideline" | "trial" | "review" | "video" | "article" | "pdf";
+export type ReferenceKind =
+  "guideline" | "trial" | "review" | "video" | "article" | "pdf";
 
 export interface ReferenceItem {
   id: string;
@@ -29,8 +30,7 @@ export const REFERENCE_SECTIONS: ReferenceSection[] = [
         kind: "guideline",
         title:
           "GRACE-3: Guidelines for Reasonable and Appropriate Care — Acute dizziness and vertigo in the ED",
-        citation:
-          "Edlow JA et al. (2023). Acad Emerg Med 30:442–486.",
+        citation: "Edlow JA et al. (2023). Acad Emerg Med 30:442–486.",
         source: "Academic Emergency Medicine",
         url: "https://doi.org/10.1111/acem.14728",
         external: true,
@@ -38,7 +38,8 @@ export const REFERENCE_SECTIONS: ReferenceSection[] = [
       {
         id: "bhattacharyya-2017-bppv",
         kind: "guideline",
-        title: "Clinical Practice Guideline: Benign Paroxysmal Positional Vertigo (Update)",
+        title:
+          "Clinical Practice Guideline: Benign Paroxysmal Positional Vertigo (Update)",
         citation:
           "Bhattacharyya N et al. (2017). Otolaryngol Head Neck Surg 156(3 Suppl):S1–47.",
         source: "Otolaryngology–Head and Neck Surgery",
@@ -91,7 +92,8 @@ export const REFERENCE_SECTIONS: ReferenceSection[] = [
       {
         id: "martens-2020-bbq-speed",
         kind: "trial",
-        title: "High-speed vs low-speed barbecue roll vs sham in horizontal BPPV",
+        title:
+          "High-speed vs low-speed barbecue roll vs sham in horizontal BPPV",
         citation:
           "Martens C et al. (2020). Laryngoscope Invest Otolaryngol 5(4):750–757.",
         source: "Laryngoscope Investigative Otolaryngology",
@@ -113,8 +115,7 @@ export const REFERENCE_SECTIONS: ReferenceSection[] = [
         kind: "trial",
         title:
           "Comparison of Brandt-Daroff vestibular training and Epley canalith repositioning: long-term RCT",
-        citation:
-          "Cetin YS et al. (2018). Pak J Med Sci 34(3):558–563.",
+        citation: "Cetin YS et al. (2018). Pak J Med Sci 34(3):558–563.",
         source: "PMC6041543",
         url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6041543",
         external: true,
@@ -149,8 +150,7 @@ export const REFERENCE_SECTIONS: ReferenceSection[] = [
         kind: "review",
         title:
           "Residual dizziness after BPPV management: pathophysiology and treatment beyond canalith repositioning",
-        citation:
-          "Özgirgin ON et al. (2024). Front Neurol 15:1382196.",
+        citation: "Özgirgin ON et al. (2024). Front Neurol 15:1382196.",
         source: "Frontiers in Neurology",
         url: "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2024.1382196/full",
         external: true,
