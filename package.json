@@ -2,6 +2,17 @@
   "name": "treatvertigo",
   "version": "0.0.0",
   "private": true,
+  "description": "Interactive BPPV assessment and 3D canalith-repositioning simulation",
+  "license": "MIT",
+  "author": "rizqirizqi",
+  "homepage": "https://treatvertigo.webstor.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizqirizqi/treatvertigo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rizqirizqi/treatvertigo/issues"
+  },
   "type": "module",
   "packageManager": "npm@11.6.1",
   "engines": {

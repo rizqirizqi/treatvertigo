@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Github, Menu, X } from "lucide-react";
+import { GITHUB_URL } from "../lib/site";
 
 const NAV_LINKS = [
   { href: "/", label: "Assess" },
@@ -74,25 +75,42 @@ export default function Header() {
                 {link.label}
               </a>
             ))}
-            <p className="ml-1 hidden text-xs font-medium uppercase tracking-[0.16em] text-cyan-700 md:block">
-              BPPV pathway
-            </p>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-teal-900 transition hover:bg-teal-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+              aria-label="Treat Vertigo on GitHub"
+            >
+              <Github className="h-5 w-5" aria-hidden />
+            </a>
           </nav>
 
-          <button
-            type="button"
-            onClick={handleToggleMenu}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-teal-900 transition hover:bg-teal-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 sm:hidden"
-            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={isMenuOpen}
-            aria-controls={menuId}
-          >
-            {isMenuOpen ? (
-              <X className="h-5 w-5" aria-hidden />
-            ) : (
-              <Menu className="h-5 w-5" aria-hidden />
-            )}
-          </button>
+          <div className="flex items-center gap-1 sm:hidden">
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-teal-900 transition hover:bg-teal-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+              aria-label="Treat Vertigo on GitHub"
+            >
+              <Github className="h-5 w-5" aria-hidden />
+            </a>
+            <button
+              type="button"
+              onClick={handleToggleMenu}
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-teal-900 transition hover:bg-teal-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMenuOpen}
+              aria-controls={menuId}
+            >
+              {isMenuOpen ? (
+                <X className="h-5 w-5" aria-hidden />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden />
+              )}
+            </button>
+          </div>
         </div>
 
         {isMenuOpen ? (
