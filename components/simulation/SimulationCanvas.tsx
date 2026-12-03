@@ -41,6 +41,10 @@ export function SimulationCanvas({
   const selectedCanal = useAppStore((s) => s.selectedCanal);
   const headPose = useAppStore((s) => s.headPose);
   const bodyPose = useAppStore((s) => s.bodyPose);
+  const nystagmusPreview = useAppStore((s) => s.nystagmusPreview);
+  const effectivePathology = pathology ?? nystagmusPreview?.pathology ?? null;
+  const overlaySide = nystagmusPreview?.side ?? side;
+  const showNystagmusOverlay = Boolean(pathology || nystagmusPreview);
 
   return (
     <div
@@ -68,7 +72,7 @@ export function SimulationCanvas({
           <li className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-sky-400" /> Lateral
           </li>
-          {(pathology || activeCanal || selectedCanal) && (
+          {(effectivePathology || activeCanal || selectedCanal) && (
             <li className="flex items-center gap-1.5 pt-0.5">
               <span className="h-2 w-2 rounded-full bg-amber-500" /> Otoconia
             </li>
@@ -90,7 +94,9 @@ export function SimulationCanvas({
         )}
       </div>
 
-      {pathology && <NystagmusOverlay side={side} />}
+      {showNystagmusOverlay && (
+        <NystagmusOverlay side={overlaySide} compact={compact} />
+      )}
 
       <div className="pointer-events-none absolute bottom-2 left-2 right-2 z-10 flex flex-wrap gap-1.5 sm:bottom-3 sm:left-3 sm:right-3 sm:gap-2">
         <span className="rounded-md bg-teal-900/75 px-2 py-1 text-[10px] font-medium text-white backdrop-blur sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-[11px]">
@@ -154,8 +160,8 @@ export function SimulationCanvas({
 
         <PatientBody
           side={side}
-          activeCanal={activeCanal}
-          pathology={pathology}
+          activeCanal={activeCanal ?? nystagmusPreview?.canal ?? null}
+          pathology={effectivePathology}
         />
         <SceneControls />
       </Canvas>

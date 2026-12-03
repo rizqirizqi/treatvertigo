@@ -2,10 +2,101 @@ import type {
   AssessmentAnswers,
   CanalType,
   Diagnosis,
+  Pathology,
   Side,
   TriggerFinding,
 } from "./types";
 import { canalLabels } from "./canals";
+
+/** Observed beat direction used to map trigger poses → canal. */
+export type ObservedNystagmusPattern =
+  | "up_torsional"
+  | "down"
+  | "geotropic"
+  | "ageotropic";
+
+export function canalForObservedPattern(
+  pattern: ObservedNystagmusPattern,
+): CanalType {
+  if (pattern === "up_torsional") return "posterior";
+  if (pattern === "down") return "anterior";
+  return "lateral";
+}
+
+export function pathologyForObservedPattern(
+  pattern: ObservedNystagmusPattern,
+): Pathology {
+  return pattern === "ageotropic" ? "cupulolithiasis" : "canalithiasis";
+}
+
+export function defaultPatternForCanal(
+  canal: CanalType,
+): ObservedNystagmusPattern {
+  if (canal === "posterior") return "up_torsional";
+  if (canal === "anterior") return "down";
+  return "geotropic";
+}
+
+export function observedPatternOptions(
+  findings: TriggerFinding[],
+): Array<{
+  value: ObservedNystagmusPattern;
+  label: string;
+  hint: string;
+}> {
+  const canals = new Set(findings.map((f) => f.canal));
+  const options: Array<{
+    value: ObservedNystagmusPattern;
+    label: string;
+    hint: string;
+  }> = [];
+
+  if (canals.has("posterior")) {
+    options.push({
+      value: "up_torsional",
+      label: "Upbeat + torsional",
+      hint: "Dix-Hallpike → posterior canal",
+    });
+  }
+  if (canals.has("anterior")) {
+    options.push({
+      value: "down",
+      label: "Downbeat vertical",
+      hint: "Deep hang → anterior canal",
+    });
+  }
+  if (canals.has("lateral")) {
+    options.push(
+      {
+        value: "geotropic",
+        label: "Geotropic horizontal",
+        hint: "Toward ground → lateral canalithiasis",
+      },
+      {
+        value: "ageotropic",
+        label: "Ageotropic horizontal",
+        hint: "Away from ground → lateral cupulolithiasis",
+      },
+    );
+  }
+
+  return options;
+}
+
+/** True when pose findings alone are ambiguous (e.g. DH right + roll right). */
+export function needsNystagmusDifferentiation(
+  findings: TriggerFinding[],
+): boolean {
+  const canals = new Set(findings.map((f) => f.canal));
+  const hasVertical = canals.has("posterior") || canals.has("anterior");
+  const hasLateral = canals.has("lateral");
+  return hasVertical && hasLateral;
+}
+
+/** Ask for beat direction when vertical + lateral findings conflict. */
+export function shouldAskObservedPattern(findings: TriggerFinding[]): boolean {
+  return needsNystagmusDifferentiation(findings);
+}
 
 export const initialAnswers: AssessmentAnswers = {
   redFlags: null,
@@ -135,7 +226,7 @@ export function getNextQuestion(answers: AssessmentAnswers): Question | null {
       id: "triggerPosition",
       title: "Which position triggers nystagmus?",
       description:
-        "Move the patient's body and head into the position that brings on spinning or nystagmus. The system maps that pose to the affected canal.",
+        "Move into each provocative pose and watch for nystagmus. If both Dix-Hallpike and supine roll look positive, use beat direction to tell the canals apart.",
       options: [],
       interactive: "pose",
     };
@@ -362,12 +453,14 @@ export function formatFinding(finding: TriggerFinding): string {
 /**
  * Map demonstrated provocative pose(s) to downstream assessment answers.
  * `canal`/`side` are the primary (strongest) finding used for treatment pathway.
+ * Optional `observedPattern` differentiates e.g. Dix-Hallpike vs supine roll.
  */
 export function applyTriggerPosition(
   answers: AssessmentAnswers,
   canal: CanalType,
   side: Side,
   findings: TriggerFinding[] = [{ canal, side }],
+  observedPattern?: ObservedNystagmusPattern | null,
 ): AssessmentAnswers {
   const unique = new Map<string, TriggerFinding>();
   for (const finding of findings) unique.set(findingKey(finding), finding);
@@ -375,34 +468,70 @@ export function applyTriggerPosition(
     unique.set(findingKey({ canal, side }), { canal, side });
   }
 
+  const pattern =
+    observedPattern ??
+    (canal === "posterior"
+      ? "up_torsional"
+      : canal === "anterior"
+        ? "down"
+        : null);
+  const resolvedCanal = pattern ? canalForObservedPattern(pattern) : canal;
+  const matchingFinding =
+    [...unique.values()].find(
+      (f) => f.canal === resolvedCanal && f.side === side,
+    ) ??
+    [...unique.values()].find((f) => f.canal === resolvedCanal) ??
+    { canal: resolvedCanal, side };
+
   const next: AssessmentAnswers = {
     ...answers,
-    triggerCanal: canal,
-    affectedSide: side,
+    triggerCanal: matchingFinding.canal,
+    affectedSide: matchingFinding.side,
     triggerFindings: [...unique.values()],
   };
 
-  if (canal === "posterior") {
+  if (matchingFinding.canal === "posterior") {
     next.dixHallpike = "positive";
     next.nystagmusDirection = "up_torsional";
-    next.supineRoll = null;
+    next.supineRoll = uniqueHasLateral(unique) ? "positive" : null;
     next.horizontalType = null;
     next.nystagmusDuration = null;
-  } else if (canal === "anterior") {
+  } else if (matchingFinding.canal === "anterior") {
     next.dixHallpike = "positive";
     next.nystagmusDirection = "down";
     next.nystagmusDuration = "under_60";
-    next.supineRoll = null;
+    next.supineRoll = uniqueHasLateral(unique) ? "positive" : null;
     next.horizontalType = null;
   } else {
-    next.dixHallpike = "negative_or_horizontal";
+    next.dixHallpike = uniqueHasVertical(unique)
+      ? "positive"
+      : "negative_or_horizontal";
     next.nystagmusDirection = null;
     next.supineRoll = "positive";
     next.nystagmusDuration = null;
     next.horizontalType = null;
+    if (pattern === "geotropic" || pattern === "ageotropic") {
+      next.horizontalType = pattern;
+      next.nystagmusDuration = pattern === "geotropic" ? "under_60" : "over_60";
+    }
   }
 
   return next;
+}
+
+function uniqueHasLateral(unique: Map<string, TriggerFinding>): boolean {
+  for (const finding of unique.values()) {
+    if (finding.canal === "lateral") return true;
+  }
+  return false;
+}
+
+function uniqueHasVertical(unique: Map<string, TriggerFinding>): boolean {
+  for (const finding of unique.values()) {
+    if (finding.canal === "posterior" || finding.canal === "anterior")
+      return true;
+  }
+  return false;
 }
 
 function multiCanalNote(answers: AssessmentAnswers): string {

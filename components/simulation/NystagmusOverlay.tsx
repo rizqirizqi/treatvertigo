@@ -78,11 +78,21 @@ function EyeCloseup({
   );
 }
 
-export function NystagmusOverlay({ side }: { side: Side }) {
+export function NystagmusOverlay({
+  side,
+  compact = false,
+}: {
+  side: Side;
+  compact?: boolean;
+}) {
   const live = useAppStore((s) => s.nystagmusLive);
 
   return (
-    <div className="pointer-events-auto absolute right-3 top-3 z-10 w-[210px] rounded-xl bg-white/90 p-3 text-xs text-teal-950 shadow-sm backdrop-blur">
+    <div
+      className={`pointer-events-auto absolute right-2 top-2 z-10 rounded-xl bg-white/90 text-teal-950 shadow-sm backdrop-blur sm:right-3 sm:top-3 ${
+        compact ? "w-[150px] p-2 text-[10px] sm:w-[190px] sm:p-2.5 sm:text-xs" : "w-[210px] p-3 text-xs"
+      }`}
+    >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-700">
@@ -100,7 +110,7 @@ export function NystagmusOverlay({ side }: { side: Side }) {
         />
       </div>
 
-      <div className="flex justify-center gap-3">
+      <div className={`flex justify-center ${compact ? "gap-2" : "gap-3"}`}>
         <EyeCloseup
           active={live.active}
           pattern={live.pattern}
@@ -118,7 +128,11 @@ export function NystagmusOverlay({ side }: { side: Side }) {
       </div>
 
       {live.description ? (
-        <p className="mt-2 leading-relaxed text-teal-900/75">
+        <p
+          className={`mt-2 leading-relaxed text-teal-900/75 ${
+            compact ? "hidden sm:block" : ""
+          }`}
+        >
           {live.description}
         </p>
       ) : null}

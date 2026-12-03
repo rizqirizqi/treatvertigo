@@ -10,6 +10,7 @@ import {
 } from "./assessment";
 import { getManeuverSteps, neutralBody, neutralHead } from "./maneuvers";
 import { restingCanalT } from "./canals";
+import type { ObservedNystagmusPattern } from "./assessment";
 import type { NystagmusPattern } from "./nystagmus";
 import type {
   AppPhase,
@@ -19,9 +20,16 @@ import type {
   Diagnosis,
   HeadPose,
   ManeuverStep,
+  Pathology,
   Side,
   TriggerFinding,
 } from "./types";
+
+export interface NystagmusPreview {
+  canal: CanalType;
+  side: Side;
+  pathology: Pathology;
+}
 
 export interface NystagmusLive {
   active: boolean;
@@ -57,6 +65,7 @@ interface AppState {
   selectedCanal: CanalType | null;
   isDraggingCanal: boolean;
   forceNystagmus: boolean;
+  nystagmusPreview: NystagmusPreview | null;
   nystagmusLive: NystagmusLive;
   nystagmusBoutKey: number;
   simulationResetKey: number;
@@ -67,7 +76,9 @@ interface AppState {
     canal: CanalType,
     side: Side,
     findings?: TriggerFinding[],
+    observedPattern?: ObservedNystagmusPattern | null,
   ) => void;
+  setNystagmusPreview: (preview: NystagmusPreview | null) => void;
   goBackAssessment: () => void;
   resetAssessment: () => void;
   startAssessment: () => void;
@@ -145,6 +156,7 @@ function finalizeAssessmentAnswers(
     isDraggingCanal: false,
     manualControl: null,
     forceNystagmus: false,
+    nystagmusPreview: null,
     nystagmusLive: quietNystagmus,
     nystagmusBoutKey: state.nystagmusBoutKey + 1,
     simulationResetKey: state.simulationResetKey + 1,
@@ -167,6 +179,7 @@ let state: AppState = {
   selectedCanal: null,
   isDraggingCanal: false,
   forceNystagmus: false,
+  nystagmusPreview: null,
   nystagmusLive: quietNystagmus,
   nystagmusBoutKey: 0,
   simulationResetKey: 0,
@@ -191,6 +204,7 @@ let state: AppState = {
       selectedCanal: null,
       isDraggingCanal: false,
       forceNystagmus: false,
+      nystagmusPreview: null,
       nystagmusLive: quietNystagmus,
       nystagmusBoutKey: 0,
     }),
@@ -200,14 +214,32 @@ let state: AppState = {
     finalizeAssessmentAnswers(answers);
   },
 
-  confirmTriggerPosition: (canal, side, findings) => {
+  confirmTriggerPosition: (canal, side, findings, observedPattern) => {
     const answers = applyTriggerPosition(
       state.answers,
       canal,
       side,
       findings ?? [{ canal, side }],
+      observedPattern,
     );
     finalizeAssessmentAnswers(answers, { keepPose: true });
+  },
+
+  setNystagmusPreview: (preview) => {
+    const prev = state.nystagmusPreview;
+    const same =
+      (prev === null && preview === null) ||
+      (prev !== null &&
+        preview !== null &&
+        prev.canal === preview.canal &&
+        prev.side === preview.side &&
+        prev.pathology === preview.pathology);
+    if (same) return;
+    assign({
+      nystagmusPreview: preview,
+      nystagmusBoutKey: state.nystagmusBoutKey + 1,
+      nystagmusLive: preview ? state.nystagmusLive : quietNystagmus,
+    });
   },
 
   goBackAssessment: () => {
@@ -233,6 +265,7 @@ let state: AppState = {
       isDraggingCanal: false,
       manualControl: null,
       forceNystagmus: false,
+      nystagmusPreview: null,
       nystagmusLive: quietNystagmus,
       nystagmusBoutKey: state.nystagmusBoutKey + 1,
       canalParticleT: 0.12,
@@ -256,6 +289,7 @@ let state: AppState = {
       selectedCanal: null,
       isDraggingCanal: false,
       forceNystagmus: false,
+      nystagmusPreview: null,
       nystagmusLive: quietNystagmus,
       nystagmusBoutKey: 0,
     }),
@@ -411,6 +445,7 @@ let state: AppState = {
         isPlayingTreatment: false,
         maneuverStepIndex: 0,
         forceNystagmus: false,
+        nystagmusPreview: null,
         nystagmusLive: quietNystagmus,
         simulationResetKey: current.simulationResetKey + 1,
       };
@@ -430,6 +465,7 @@ let state: AppState = {
       selectedCanal: state.diagnosis?.canal ?? null,
       isDraggingCanal: false,
       forceNystagmus: false,
+      nystagmusPreview: null,
       nystagmusLive: quietNystagmus,
       nystagmusBoutKey: state.nystagmusBoutKey + 1,
       simulationResetKey: state.simulationResetKey + 1,
@@ -451,6 +487,7 @@ let state: AppState = {
       manualControl: null,
       isDraggingCanal: false,
       forceNystagmus: false,
+      nystagmusPreview: null,
       nystagmusBoutKey: state.nystagmusBoutKey + 1,
       simulationResetKey: state.simulationResetKey + 1,
     });
@@ -465,6 +502,7 @@ let state: AppState = {
       bodyPose: neutralBody,
       isDraggingCanal: false,
       forceNystagmus: false,
+      nystagmusPreview: null,
       nystagmusLive: quietNystagmus,
     }),
 };

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import {
   composeWorldHeadPose,
   describeNystagmus,
+  diagnosisFromPreview,
   nystagmusOffsets,
   pathologyFatigueFactor,
   stepProvokesNystagmus,
@@ -118,7 +119,15 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
       maneuverStepIndex,
       maneuverSteps,
       nystagmusBoutKey,
+      nystagmusPreview,
     } = useAppStore.getState();
+
+    const effectiveDiagnosis =
+      diagnosis ??
+      (nystagmusPreview ? diagnosisFromPreview(nystagmusPreview) : null);
+    const effectiveSide = effectiveDiagnosis?.side ?? side;
+    const effectivePathology =
+      pathology ?? effectiveDiagnosis?.pathology ?? null;
 
     const currentStep = maneuverSteps[maneuverStepIndex];
     const treatmentStepProvokes =
@@ -126,15 +135,15 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
       Boolean(
         currentStep &&
         stepProvokesNystagmus(
-          diagnosis?.canal ?? null,
+          effectiveDiagnosis?.canal ?? null,
           currentStep.body,
           currentStep.pose,
-          side,
+          effectiveSide,
         ),
       );
 
     const worldHead = composeWorldHeadPose(bodyPose, headPose);
-    const state = describeNystagmus(diagnosis, worldHead, {
+    const state = describeNystagmus(effectiveDiagnosis, worldHead, {
       force: forceNystagmus,
       isTreatment: phase === "treatment" || isPlayingTreatment,
       treatmentStepProvokes,
@@ -169,7 +178,7 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
     const fatigue =
       forceNystagmus || treatmentStepProvokes
         ? 1
-        : pathologyFatigueFactor(pathology, elapsed);
+        : pathologyFatigueFactor(effectivePathology, elapsed);
     const intensity = state.active ? state.intensity * fatigue : 0;
     const isBeating = Boolean(state.pattern) && intensity > 0.18;
 
@@ -213,7 +222,7 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
     beatPhaseRef.current += delta * state.beatsPerSecond;
     const target = nystagmusOffsets(
       state.pattern,
-      side,
+      effectiveSide,
       beatPhaseRef.current,
       intensity,
     );

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -9,9 +9,16 @@ import {
   X,
 } from "lucide-react";
 import {
+  canalForObservedPattern,
   countAnswered,
+  defaultPatternForCanal,
   findingKey,
   formatFinding,
+  needsNystagmusDifferentiation,
+  observedPatternOptions,
+  pathologyForObservedPattern,
+  shouldAskObservedPattern,
+  type ObservedNystagmusPattern,
 } from "../../lib/assessment";
 import { canalLabels } from "../../lib/canals";
 import { neutralBody, neutralHead } from "../../lib/maneuvers";
@@ -87,6 +94,21 @@ function confidenceLabel(score: number): string {
   return "Adjust";
 }
 
+function findingForPattern(
+  findings: TriggerFinding[],
+  pattern: ObservedNystagmusPattern,
+  preferredSide: Side | null,
+): TriggerFinding | null {
+  const canal = canalForObservedPattern(pattern);
+  if (preferredSide) {
+    const sameSide = findings.find(
+      (f) => f.canal === canal && f.side === preferredSide,
+    );
+    if (sameSide) return sameSide;
+  }
+  return findings.find((f) => f.canal === canal) ?? null;
+}
+
 export function PositionalTriggerStep() {
   const headPose = useAppStore((s) => s.headPose);
   const bodyPose = useAppStore((s) => s.bodyPose);
@@ -95,6 +117,7 @@ export function PositionalTriggerStep() {
   const setPatientPose = useAppStore((s) => s.setPatientPose);
   const setManualControl = useAppStore((s) => s.setManualControl);
   const confirmTriggerPosition = useAppStore((s) => s.confirmTriggerPosition);
+  const setNystagmusPreview = useAppStore((s) => s.setNystagmusPreview);
   const goBackAssessment = useAppStore((s) => s.goBackAssessment);
   const answers = useAppStore((s) => s.answers);
   const answerHistory = useAppStore((s) => s.answerHistory);
@@ -102,15 +125,20 @@ export function PositionalTriggerStep() {
   const [showFineTune, setShowFineTune] = useState(false);
   const [findings, setFindings] = useState<TriggerFinding[]>([]);
   const [primaryKey, setPrimaryKey] = useState<string | null>(null);
+  const [observedPattern, setObservedPattern] =
+    useState<ObservedNystagmusPattern | null>(null);
 
   const inference = useMemo(
     () => inferCanalFromPose(bodyPose, headPose),
     [bodyPose, headPose],
   );
 
-  const previewSide: Side = inference?.side ?? findings[0]?.side ?? "right";
-  const previewCanal: CanalType | null =
-    inference?.canal ?? findings[0]?.canal ?? null;
+  const patternOptions = useMemo(
+    () => observedPatternOptions(findings),
+    [findings],
+  );
+  const askPattern = shouldAskObservedPattern(findings);
+  const ambiguous = needsNystagmusDifferentiation(findings);
   const answeredCount = countAnswered(answers);
   const activePrimaryKey =
     primaryKey ?? (findings[0] ? findingKey(findings[0]) : null);
@@ -118,11 +146,85 @@ export function PositionalTriggerStep() {
     () => new Set(findings.map((f) => findingKey(f))),
     [findings],
   );
+  const primaryFinding =
+    findings.find((f) => findingKey(f) === activePrimaryKey) ?? findings[0];
+
+  const previewSource = useMemo(() => {
+    if (observedPattern) {
+      const matched = findingForPattern(
+        findings,
+        observedPattern,
+        primaryFinding?.side ?? inference?.side ?? null,
+      );
+      if (matched) {
+        return {
+          canal: matched.canal,
+          side: matched.side,
+          pathology: pathologyForObservedPattern(observedPattern),
+        };
+      }
+      return {
+        canal: canalForObservedPattern(observedPattern),
+        side: primaryFinding?.side ?? inference?.side ?? "right",
+        pathology: pathologyForObservedPattern(observedPattern),
+      };
+    }
+    if (inference) {
+      return {
+        canal: inference.canal,
+        side: inference.side,
+        pathology: pathologyForObservedPattern(
+          defaultPatternForCanal(inference.canal),
+        ),
+      };
+    }
+    if (primaryFinding) {
+      return {
+        canal: primaryFinding.canal,
+        side: primaryFinding.side,
+        pathology: pathologyForObservedPattern(
+          defaultPatternForCanal(primaryFinding.canal),
+        ),
+      };
+    }
+    return null;
+  }, [observedPattern, findings, primaryFinding, inference]);
+
+  const previewSide: Side = previewSource?.side ?? "right";
+  const previewCanal: CanalType | null = previewSource?.canal ?? null;
+
+  useEffect(() => {
+    setNystagmusPreview(previewSource);
+  }, [previewSource, setNystagmusPreview]);
+
+  useEffect(() => {
+    return () => setNystagmusPreview(null);
+  }, [setNystagmusPreview]);
+
+  useEffect(() => {
+    if (!askPattern) {
+      setObservedPattern(null);
+      return;
+    }
+    const allowed = new Set(patternOptions.map((o) => o.value));
+    setObservedPattern((current) =>
+      current && allowed.has(current) ? current : null,
+    );
+  }, [askPattern, patternOptions]);
 
   function handlePresetPreview(preset: Preset) {
     const pose = provocativePoseFor(preset.canal, preset.side);
     setManualControl(null);
     setPatientPose({ head: pose.head, body: pose.body });
+    if (!observedPattern) {
+      setNystagmusPreview({
+        canal: preset.canal,
+        side: preset.side,
+        pathology: pathologyForObservedPattern(
+          defaultPatternForCanal(preset.canal),
+        ),
+      });
+    }
   }
 
   function handleResetPose() {
@@ -150,12 +252,44 @@ export function PositionalTriggerStep() {
     });
   }
 
+  function handleSelectPattern(pattern: ObservedNystagmusPattern) {
+    setObservedPattern(pattern);
+    const matched = findingForPattern(
+      findings,
+      pattern,
+      primaryFinding?.side ?? null,
+    );
+    if (matched) {
+      setPrimaryKey(findingKey(matched));
+      const pose = provocativePoseFor(matched.canal, matched.side);
+      setManualControl(null);
+      setPatientPose({ head: pose.head, body: pose.body });
+    }
+  }
+
   function handleContinue() {
     if (findings.length === 0) return;
-    const primary =
+    if (askPattern && !observedPattern) return;
+
+    const pattern = observedPattern;
+    let primary =
       findings.find((f) => findingKey(f) === activePrimaryKey) ?? findings[0];
-    confirmTriggerPosition(primary.canal, primary.side, findings);
+
+    if (pattern) {
+      const matched = findingForPattern(findings, pattern, primary.side);
+      if (matched) primary = matched;
+    }
+
+    confirmTriggerPosition(
+      primary.canal,
+      primary.side,
+      findings,
+      pattern,
+    );
   }
+
+  const canContinue =
+    findings.length > 0 && (!askPattern || observedPattern !== null);
 
   return (
     <section className="mx-auto flex h-[calc(100dvh-7rem)] max-h-[calc(100dvh-7rem)] w-full max-w-6xl flex-col overflow-hidden px-3 py-2 sm:h-[calc(100dvh-8.5rem)] sm:max-h-[calc(100dvh-8.5rem)] sm:px-4 sm:py-3">
@@ -191,7 +325,7 @@ export function PositionalTriggerStep() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-1.5 overflow-hidden sm:gap-2">
+        <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto overflow-x-hidden sm:gap-2">
           <div
             className={`shrink-0 rounded-xl border px-2.5 py-2 sm:px-3 sm:py-2.5 ${
               inference
@@ -202,7 +336,7 @@ export function PositionalTriggerStep() {
             aria-live="polite"
           >
             <p className="text-[10px] font-semibold uppercase tracking-wide text-teal-700 sm:text-[11px]">
-              {inference ? "Current pose" : "Waiting for pose"}
+              {inference ? "Current pose · nystagmus live" : "Waiting for pose"}
             </p>
             {inference ? (
               <>
@@ -224,8 +358,9 @@ export function PositionalTriggerStep() {
               </>
             ) : (
               <p className="mt-0.5 text-[11px] leading-snug text-teal-900/75 sm:text-xs">
-                Press + on each preset that triggers nystagmus. If more than
-                one, mark the strongest as primary.
+                Press + on each preset that triggers nystagmus. Eyes beat in
+                that pose — use direction to separate Dix-Hallpike from supine
+                roll.
               </p>
             )}
           </div>
@@ -272,13 +407,59 @@ export function PositionalTriggerStep() {
                   );
                 })}
               </ul>
+
+              {askPattern && patternOptions.length > 0 && (
+                <div className="mt-2 rounded-lg border border-rose-100 bg-rose-50/70 p-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-rose-800 sm:text-[11px]">
+                    Observed nystagmus direction
+                  </p>
+                  <p className="mt-1 text-[11px] leading-snug text-rose-950/80">
+                    {ambiguous
+                      ? "Both Dix-Hallpike and supine roll can look positive — pick the beat you saw to choose the canal."
+                      : "Horizontal beat type sets canalithiasis vs cupulolithiasis for the lateral canal."}
+                  </p>
+                  <div className="mt-1.5 grid gap-1 sm:grid-cols-2">
+                    {patternOptions.map((option) => {
+                      const selected = observedPattern === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => handleSelectPattern(option.value)}
+                          className={`min-h-10 cursor-pointer rounded-lg border px-2 py-1.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500 ${
+                            selected
+                              ? "border-rose-600 bg-rose-700 text-white"
+                              : "border-rose-100 bg-white text-rose-950 hover:border-rose-300"
+                          }`}
+                          aria-pressed={selected}
+                        >
+                          <span className="block text-xs font-semibold">
+                            {option.label}
+                          </span>
+                          <span
+                            className={`mt-0.5 block text-[10px] leading-snug ${
+                              selected ? "text-rose-100" : "text-rose-900/65"
+                            }`}
+                          >
+                            {option.hint}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={handleContinue}
-                className="mt-2 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 active:bg-green-800 sm:min-h-0"
+                disabled={!canContinue}
+                className="mt-2 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 active:bg-green-800 disabled:cursor-not-allowed disabled:bg-teal-200 disabled:text-teal-700 sm:min-h-0"
               >
                 <Check className="h-4 w-4" />
-                Continue with primary
+                {askPattern && !observedPattern
+                  ? "Select nystagmus direction"
+                  : "Continue with primary"}
               </button>
             </div>
           )}
@@ -313,7 +494,6 @@ export function PositionalTriggerStep() {
               </div>
             </div>
 
-            {/* Mobile: horizontal chip scroller. Desktop: 2-col grid. */}
             <div className="-mx-0.5 flex gap-1.5 overflow-x-auto pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-1.5 sm:overflow-visible sm:pb-0">
               {PRESETS.map((preset) => {
                 const key = findingKey({

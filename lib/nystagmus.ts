@@ -55,7 +55,7 @@ function patternLabel(pattern: NystagmusPattern, side: Side): string {
 function patternDescription(pattern: NystagmusPattern): string {
   switch (pattern) {
     case "upbeat_torsional":
-      return "";
+      return "Fast phase upbeat with torsion toward the affected ear — classic posterior canal (Dix-Hallpike).";
     case "downbeat":
       return "Fast phase beats downward — anterior canal pattern.";
     case "horizontal_geotropic":
@@ -63,6 +63,23 @@ function patternDescription(pattern: NystagmusPattern): string {
     case "horizontal_ageotropic":
       return "Fast phase away from the ground. Less severe on the affected side (cupulolithiasis).";
   }
+}
+
+/** Provisional BPPV diagnosis used to drive nystagmus during assessment preview. */
+export function diagnosisFromPreview(preview: {
+  canal: CanalType;
+  side: Side;
+  pathology: Pathology;
+}): Diagnosis {
+  return {
+    kind: "bppv",
+    canal: preview.canal,
+    side: preview.side,
+    pathology: preview.pathology,
+    treatment: "epley",
+    title: "",
+    summary: "",
+  };
 }
 
 /** How provocative the current head pose is for this canal (0–1). */
