@@ -332,10 +332,11 @@ export function OtolithParticles({
 
   if (!highlighted) return null;
 
-  const cupulaQuat = new THREE.Quaternion().setFromUnitVectors(
-    new THREE.Vector3(0, 1, 0),
-    cupulaTangent,
-  );
+  // Prefer arrays over THREE class instances for R3F props — esm.sh can
+  // resolve a different three for fiber than for app imports.
+  const cupulaQuat = new THREE.Quaternion()
+    .setFromUnitVectors(new THREE.Vector3(0, 1, 0), cupulaTangent)
+    .toArray() as [number, number, number, number];
   const isCupulolithiasis = pathology === "cupulolithiasis";
 
   return (
@@ -377,7 +378,10 @@ export function OtolithParticles({
       ))}
 
       {/* Cupula barrier inside the ampulla */}
-      <group position={cupulaPosition} quaternion={cupulaQuat}>
+      <group
+        position={[cupulaPosition.x, cupulaPosition.y, cupulaPosition.z]}
+        quaternion={cupulaQuat}
+      >
         <mesh renderOrder={2}>
           <cylinderGeometry args={[0.032, 0.032, 0.01, 20]} />
           <meshPhysicalMaterial

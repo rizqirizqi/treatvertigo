@@ -130,7 +130,10 @@ function CanalTube({
       </mesh>
 
       {/* Ampulla bulge */}
-      <mesh position={ampullaPos} renderOrder={3}>
+      <mesh
+        position={[ampullaPos.x, ampullaPos.y, ampullaPos.z]}
+        renderOrder={3}
+      >
         <sphereGeometry args={[emphasized ? 0.055 : 0.04, 24, 24]} />
         <meshPhysicalMaterial
           color={color}
@@ -145,7 +148,10 @@ function CanalTube({
       </mesh>
 
       {selected && (
-        <mesh position={ampullaPos} renderOrder={4}>
+        <mesh
+          position={[ampullaPos.x, ampullaPos.y, ampullaPos.z]}
+          renderOrder={4}
+        >
           <ringGeometry args={[0.072, 0.088, 36]} />
           <meshBasicMaterial
             color="#ffffff"
