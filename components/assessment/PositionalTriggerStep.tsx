@@ -237,11 +237,14 @@ export function PositionalTriggerStep() {
   const hasLateralFinding = findings.some((f) => f.canal === "lateral");
 
   const previewSource = useMemo(() => {
+    // Only show nystagmus in a provocative pose — never while neutral/upright.
+    if (!inference) return null;
+
     if (observedPattern) {
       const matched = findingForPattern(
         findings,
         observedPattern,
-        primaryFinding?.side ?? inference?.side ?? null,
+        primaryFinding?.side ?? inference.side,
       );
       if (matched) {
         return {
@@ -252,29 +255,26 @@ export function PositionalTriggerStep() {
       }
       return {
         canal: canalForObservedPattern(observedPattern),
-        side: primaryFinding?.side ?? inference?.side ?? "right",
+        side: primaryFinding?.side ?? inference.side,
         pathology: pathologyForObservedPattern(observedPattern),
       };
     }
-    if (inference) {
-      return {
-        canal: inference.canal,
-        side: inference.side,
-        pathology: pathologyForObservedPattern(
-          defaultPatternForCanal(inference.canal),
-        ),
-      };
-    }
-    if (primaryFinding) {
-      return {
-        canal: primaryFinding.canal,
-        side: primaryFinding.side,
-        pathology: pathologyForObservedPattern(
-          defaultPatternForCanal(primaryFinding.canal),
-        ),
-      };
-    }
-    return null;
+
+    const matchedFinding = findings.find(
+      (f) => f.canal === inference.canal && f.side === inference.side,
+    );
+    const source = matchedFinding ?? {
+      canal: inference.canal,
+      side: inference.side,
+    };
+
+    return {
+      canal: source.canal,
+      side: source.side,
+      pathology: pathologyForObservedPattern(
+        defaultPatternForCanal(source.canal),
+      ),
+    };
   }, [observedPattern, findings, primaryFinding, inference]);
 
   const previewSide: Side = previewSource?.side ?? "right";
@@ -325,6 +325,7 @@ export function PositionalTriggerStep() {
   function handleResetPose() {
     setManualControl(null);
     setPatientPose({ head: neutralHead, body: neutralBody });
+    setNystagmusPreview(null);
   }
 
   function handleAddPreset(preset: Preset) {
