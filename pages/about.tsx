@@ -1,3 +1,5 @@
+import { AUTHOR_NAME, AUTHOR_URL } from "../lib/site";
+
 export default function AboutPage() {
   return (
     <div className="flex flex-1 flex-col bg-[#f0fdfa] text-[#134e4a] antialiased">
@@ -28,6 +30,17 @@ export default function AboutPage() {
             <p className="mt-3 max-w-2xl text-lg font-medium leading-snug text-teal-900/85 sm:mt-4 sm:text-2xl">
               Built after a week of spinning rooms, and too many unanswered
               questions.
+            </p>
+            <p className="mt-4 text-sm text-teal-800/70 sm:text-base">
+              By{" "}
+              <a
+                href={AUTHOR_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-teal-900 transition hover:text-teal-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+              >
+                {AUTHOR_NAME}
+              </a>
             </p>
           </div>
         </section>
