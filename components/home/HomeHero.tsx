@@ -48,12 +48,6 @@ export function HomeHero() {
           >
             View chart
           </a>
-          <a
-            href="#how-it-works"
-            className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-teal-200 bg-white/70 px-6 py-3.5 text-base font-semibold text-teal-900 backdrop-blur transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
-          >
-            How it works
-          </a>
         </div>
 
         <div id="how-it-works" className="mt-10 grid gap-5 sm:mt-16 sm:grid-cols-3 sm:gap-6">
