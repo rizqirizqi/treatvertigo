@@ -78,6 +78,7 @@ export function SimulationPanel() {
   const goToTreatment = useAppStore((s) => s.goToTreatment);
   const goToPathology = useAppStore((s) => s.goToPathology);
   const goToFollowup = useAppStore((s) => s.goToFollowup);
+  const goBackAssessment = useAppStore((s) => s.goBackAssessment);
   const resetSimulation = useAppStore((s) => s.resetSimulation);
   const resetAssessment = useAppStore((s) => s.resetAssessment);
   const nystagmusLive = useAppStore((s) => s.nystagmusLive);
@@ -473,6 +474,17 @@ export function SimulationPanel() {
           </div>
 
           <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-teal-100/80 pt-2 sm:gap-2">
+            {phase === "pathology" && (
+              <button
+                type="button"
+                onClick={goBackAssessment}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-teal-200 bg-white px-3 py-2 text-xs font-semibold text-teal-900 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 sm:px-4 sm:py-2.5 sm:text-sm"
+                aria-label="Back to assessment"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Back to assessment
+              </button>
+            )}
             {phase === "pathology" && isBppv && (
               <button
                 type="button"
