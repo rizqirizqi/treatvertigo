@@ -60,6 +60,7 @@ export function OtolithParticles({
   const setCanalParticleT = useAppStore((s) => s.setCanalParticleT);
   const phase = useAppStore((s) => s.phase);
   const simulationResetKey = useAppStore((s) => s.simulationResetKey);
+  const maneuverSeekKey = useAppStore((s) => s.maneuverSeekKey);
 
   useEffect(() => {
     const startT = restingCanalT(canal.type, pathology);
@@ -70,6 +71,32 @@ export function OtolithParticles({
     prevStepIdRef.current = null;
     lastReportedTRef.current = startT;
   }, [canal.type, pathology, simulationResetKey]);
+
+  useEffect(() => {
+    if (maneuverSeekKey === 0) return;
+    const {
+      canalParticleT: seekT,
+      diagnosis: liveDiagnosis,
+      maneuverStepIndex: seekIndex,
+      maneuverSteps: seekSteps,
+    } = useAppStore.getState();
+    const seekStep = seekSteps[seekIndex];
+    const t = seekStep?.debrisT ?? seekT;
+    particleTs.current = spreadAround(t, 0.02, 0.98);
+    velocityRef.current = 0;
+    lastReportedTRef.current = t;
+    settledInUtricleRef.current = t >= 0.93;
+    prevStepIdRef.current = seekStep?.id ?? null;
+    if (pathology === "cupulolithiasis") {
+      const treatment = liveDiagnosis?.treatment;
+      if (treatment === "semont") detachedRef.current = seekIndex >= 2;
+      else if (treatment === "modified_gufoni")
+        detachedRef.current = seekIndex >= 1;
+      else detachedRef.current = seekIndex >= 1;
+    } else {
+      detachedRef.current = true;
+    }
+  }, [maneuverSeekKey, pathology]);
 
   const cupulaPosition = useMemo(
     () => samplePath(canal.points, canal.cupulaT),

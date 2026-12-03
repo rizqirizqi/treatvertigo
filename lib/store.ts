@@ -60,6 +60,7 @@ interface AppState {
   nystagmusLive: NystagmusLive;
   nystagmusBoutKey: number;
   simulationResetKey: number;
+  maneuverSeekKey: number;
   setPhase: (phase: AppPhase) => void;
   answerQuestion: (questionId: QuestionId, value: string) => void;
   confirmTriggerPosition: (
@@ -86,6 +87,7 @@ interface AppState {
   setPlayingPathology: (playing: boolean) => void;
   setPlayingTreatment: (playing: boolean) => void;
   setManeuverStepIndex: (index: number) => void;
+  seekManeuverStep: (delta: number) => void;
   resetSimulation: () => void;
   goToPathology: () => void;
   goToTreatment: () => void;
@@ -168,6 +170,7 @@ let state: AppState = {
   nystagmusLive: quietNystagmus,
   nystagmusBoutKey: 0,
   simulationResetKey: 0,
+  maneuverSeekKey: 0,
 
   setPhase: (phase) => assign({ phase }),
 
@@ -370,6 +373,28 @@ let state: AppState = {
       nystagmusBoutKey: current.nystagmusBoutKey + 1,
     })),
 
+  seekManeuverStep: (delta) => {
+    const steps = state.maneuverSteps;
+    if (steps.length === 0) return;
+    const next = Math.max(
+      0,
+      Math.min(steps.length - 1, state.maneuverStepIndex + delta),
+    );
+    if (next === state.maneuverStepIndex) return;
+    const step = steps[next];
+    if (!step) return;
+    assign({
+      maneuverStepIndex: next,
+      headPose: step.pose,
+      bodyPose: step.body,
+      canalParticleT: step.debrisT,
+      manualControl: null,
+      isDraggingCanal: false,
+      nystagmusBoutKey: state.nystagmusBoutKey + 1,
+      maneuverSeekKey: state.maneuverSeekKey + 1,
+    });
+  },
+
   resetSimulation: () =>
     patch((current) => {
       const first =
@@ -415,8 +440,7 @@ let state: AppState = {
     assign({
       phase: "treatment",
       isPlayingPathology: false,
-      // Start paused so Play is an intentional, visible action
-      isPlayingTreatment: false,
+      isPlayingTreatment: true,
       maneuverStepIndex: 0,
       headPose: first?.pose ?? neutralHead,
       bodyPose: first?.body ?? neutralBody,

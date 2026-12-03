@@ -1,4 +1,12 @@
-import { Hand, Pause, Play, RotateCcw, Waves } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Hand,
+  Pause,
+  Play,
+  RotateCcw,
+  Waves,
+} from "lucide-react";
 import { formatFinding } from "../../lib/assessment";
 import { canalLabels } from "../../lib/canals";
 import {
@@ -66,6 +74,7 @@ export function SimulationPanel() {
   const setPlayingTreatment = useAppStore((s) => s.setPlayingTreatment);
   const maneuverSteps = useAppStore((s) => s.maneuverSteps);
   const maneuverStepIndex = useAppStore((s) => s.maneuverStepIndex);
+  const seekManeuverStep = useAppStore((s) => s.seekManeuverStep);
   const goToTreatment = useAppStore((s) => s.goToTreatment);
   const goToPathology = useAppStore((s) => s.goToPathology);
   const goToFollowup = useAppStore((s) => s.goToFollowup);
@@ -152,6 +161,18 @@ export function SimulationPanel() {
                       Playback
                     </h3>
                     <div className="flex gap-1.5 sm:gap-2">
+                      {phase === "treatment" && (
+                        <button
+                          type="button"
+                          onClick={() => seekManeuverStep(-1)}
+                          disabled={maneuverStepIndex <= 0}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-teal-200 bg-white px-2 py-1.5 text-xs font-medium text-teal-900 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-40 sm:px-2.5 sm:py-2 sm:text-sm"
+                          aria-label="Previous treatment step"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                          <span className="hidden sm:inline">Prev</span>
+                        </button>
+                      )}
                       {phase === "pathology" ? (
                         <button
                           type="button"
@@ -197,6 +218,20 @@ export function SimulationPanel() {
                             : treatmentFinished
                               ? "Replay"
                               : "Play"}
+                        </button>
+                      )}
+                      {phase === "treatment" && (
+                        <button
+                          type="button"
+                          onClick={() => seekManeuverStep(1)}
+                          disabled={
+                            maneuverStepIndex >= maneuverSteps.length - 1
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-teal-200 bg-white px-2 py-1.5 text-xs font-medium text-teal-900 transition hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-40 sm:px-2.5 sm:py-2 sm:text-sm"
+                          aria-label="Next treatment step"
+                        >
+                          <span className="hidden sm:inline">Next</span>
+                          <ChevronRight className="h-4 w-4" />
                         </button>
                       )}
                       <button
@@ -444,7 +479,7 @@ export function SimulationPanel() {
                 onClick={goToTreatment}
                 className="cursor-pointer rounded-xl bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 sm:px-4 sm:py-2.5 sm:text-sm"
               >
-                View treatment animation
+                View treatment
               </button>
             )}
             {phase === "pathology" && !isBppv && (
