@@ -301,18 +301,9 @@ export function PositionalTriggerStep() {
 
   useEffect(() => {
     if (didInitPose) return;
-    const first = DIX_HALLPIKE_PRESETS[0];
-    if (!first) return;
-    const pose = provocativePoseFor(first.canal, first.side);
     setManualControl(null);
-    setPatientPose({ head: pose.head, body: pose.body });
-    setNystagmusPreview({
-      canal: first.canal,
-      side: first.side,
-      pathology: pathologyForObservedPattern(
-        defaultPatternForCanal(first.canal),
-      ),
-    });
+    setPatientPose({ head: neutralHead, body: neutralBody });
+    setNystagmusPreview(null);
     setDidInitPose(true);
   }, [didInitPose, setManualControl, setPatientPose, setNystagmusPreview]);
 
