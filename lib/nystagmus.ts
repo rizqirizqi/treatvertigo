@@ -106,13 +106,16 @@ export function provocativeScore(
   }
 
   if (canal === "anterior") {
-    // Deep head hang: deep extension, little/no turn; slight yaw picks side
+    // Deep head hang: deep extension, little/no turn; slight yaw picks side.
+    // Extension is required — upright / near-neutral must not look like anterior.
     const pitchScore = clamp01((-pose.pitch - 70) / 80);
     const littleYaw = clamp01(1 - Math.abs(pose.yaw) / 35);
     const sideBias = 1 - Math.min(1, Math.abs(pose.yaw - s * 8) / 40);
     const notRolled = clamp01(1 - Math.abs(pose.roll) / 40);
+    const deepHang = clamp01((-pose.pitch - 55) / 75);
     return clamp01(
-      pitchScore * 0.5 + littleYaw * 0.15 + sideBias * 0.3 + notRolled * 0.05,
+      (pitchScore * 0.5 + littleYaw * 0.15 + sideBias * 0.3 + notRolled * 0.05) *
+        deepHang,
     );
   }
 
