@@ -175,7 +175,11 @@ export function OrbitControls({
       panOffset.current.addScaledVector(up, dy * panSpeed);
     }
 
-    function applyDollyAtClient(clientX: number, clientY: number, factor: number) {
+    function applyDollyAtClient(
+      clientX: number,
+      clientY: number,
+      factor: number,
+    ) {
       const prevRadius = spherical.current.radius;
       const nextRadius = THREE.MathUtils.clamp(
         prevRadius * factor,

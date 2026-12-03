@@ -56,9 +56,7 @@ function EyeCloseup({
     <div
       className={`relative overflow-hidden rounded-full border-2 shadow-inner transition ${
         compact ? "h-10 w-10 sm:h-14 sm:w-14" : "h-16 w-16"
-      } ${
-        active ? "border-rose-400 bg-slate-50" : "border-teal-200 bg-white"
-      }`}
+      } ${active ? "border-rose-400 bg-slate-50" : "border-teal-200 bg-white"}`}
       aria-hidden
     >
       <div
@@ -129,7 +127,9 @@ export function NystagmusOverlay({
           </p>
           <p
             className={`mt-0.5 truncate font-semibold text-teal-950 ${
-              compact ? "text-[10px] leading-tight sm:text-xs" : "text-xs sm:text-sm"
+              compact
+                ? "text-[10px] leading-tight sm:text-xs"
+                : "text-xs sm:text-sm"
             }`}
           >
             {live.active ? live.label : "Quiet"}
@@ -137,7 +137,9 @@ export function NystagmusOverlay({
         </div>
         <span
           className={`mt-0.5 inline-flex shrink-0 rounded-full ${
-            compact ? "h-1.5 w-1.5 sm:h-2.5 sm:w-2.5" : "h-2 w-2 sm:h-2.5 sm:w-2.5"
+            compact
+              ? "h-1.5 w-1.5 sm:h-2.5 sm:w-2.5"
+              : "h-2 w-2 sm:h-2.5 sm:w-2.5"
           } ${live.active ? "animate-pulse bg-rose-500" : "bg-slate-300"}`}
           aria-hidden
         />
