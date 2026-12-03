@@ -16,6 +16,12 @@ export default function Footer() {
           >
             Chart
           </a>
+          <a
+            href="/references"
+            className="font-medium text-teal-800 transition hover:text-teal-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+          >
+            References
+          </a>
         </nav>
         <p>
           &copy; {year} Treat Vertigo. Educational simulation — not a substitute

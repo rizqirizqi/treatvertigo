@@ -64,6 +64,19 @@ export default defineConfig({
           "BPPV chart, Dix-Hallpike, Supine Roll, Epley, Semont, Gufoni, vertigo flowchart",
       },
     },
+    {
+      file: "pages/references.tsx",
+      slug: "/references",
+      title: "References — Treat Vertigo",
+      type: "system",
+      seo: {
+        title: "References — Treat Vertigo",
+        description:
+          "Clinical guidelines, randomized trials, systematic reviews, videos, and source PDFs behind the Treat Vertigo BPPV pathway.",
+        keywords:
+          "BPPV references, GRACE-3, Epley, Gufoni, barbecue roll, Dix-Hallpike, vertigo guidelines",
+      },
+    },
   ],
   dev: { dataMode: "dummy" },
 });

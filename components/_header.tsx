@@ -25,6 +25,12 @@ export default function Header() {
           >
             Chart
           </a>
+          <a
+            href="/references"
+            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-teal-900 transition hover:bg-teal-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+          >
+            References
+          </a>
           <p className="ml-1 hidden text-xs font-medium uppercase tracking-[0.16em] text-cyan-700 md:block">
             BPPV pathway
           </p>
