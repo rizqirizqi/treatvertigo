@@ -68,6 +68,9 @@ function CanalTube({
       }}
       onPointerDown={(e) => {
         e.stopPropagation();
+        // R3F stopPropagation alone does not block native canvas listeners
+        // (OrbitControls). Stop them so head/canal drag does not orbit the camera.
+        e.nativeEvent.stopImmediatePropagation();
         onSelect(type);
         onDragStart(e);
       }}

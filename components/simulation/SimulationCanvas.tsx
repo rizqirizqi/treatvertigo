@@ -16,6 +16,8 @@ interface SimulationCanvasProps {
   compact?: boolean;
 }
 
+const ORBIT_TARGET: [number, number, number] = [0, 0.45, 0.1];
+
 function SceneControls() {
   const isDraggingCanal = useAppStore((s) => s.isDraggingCanal);
 
@@ -26,7 +28,7 @@ function SceneControls() {
       minDistance={0.8}
       maxDistance={14}
       maxPolarAngle={Math.PI}
-      target={[0, 0.45, 0.1]}
+      target={ORBIT_TARGET}
     />
   );
 }

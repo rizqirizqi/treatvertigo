@@ -1,6 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { useAppStore } from "../../lib/store";
 
 interface OrbitControlsProps {
   enabled?: boolean;
@@ -39,29 +40,54 @@ export function OrbitControls({
     y: 0,
   });
   const targetVec = useRef(new THREE.Vector3(...target));
+  const targetPropRef = useRef(target);
   const panOffset = useRef(new THREE.Vector3());
   const scratch = useRef({
     right: new THREE.Vector3(),
     up: new THREE.Vector3(),
     offset: new THREE.Vector3(),
   });
+  // Keep enabled/pan/limits in refs so toggling (e.g. canal drag) does not
+  // tear down listeners or re-init orbit state mid-interaction.
+  const enabledRef = useRef(enabled);
+  const enablePanRef = useRef(enablePan);
+  const minDistanceRef = useRef(minDistance);
+  const maxDistanceRef = useRef(maxDistance);
+  const maxPolarAngleRef = useRef(maxPolarAngle);
 
   useEffect(() => {
-    targetVec.current.set(target[0], target[1], target[2]);
+    const [x, y, z] = target;
+    const prev = targetPropRef.current;
+    // Compare previous prop values, not targetVec (which includes user pan).
+    if (prev[0] === x && prev[1] === y && prev[2] === z) return;
+    targetPropRef.current = target;
+    targetVec.current.set(x, y, z);
+    panOffset.current.set(0, 0, 0);
   }, [target]);
+
+  useEffect(() => {
+    enabledRef.current = enabled;
+    enablePanRef.current = enablePan;
+    minDistanceRef.current = minDistance;
+    maxDistanceRef.current = maxDistance;
+    maxPolarAngleRef.current = maxPolarAngle;
+    if (!enabled) pointer.current.active = false;
+  }, [enabled, enablePan, minDistance, maxDistance, maxPolarAngle]);
 
   useEffect(() => {
     const el = gl.domElement;
 
     function getMode(event: PointerEvent): "orbit" | "pan" {
-      if (!enablePan) return "orbit";
+      if (!enablePanRef.current) return "orbit";
       if (event.button === 1 || event.button === 2 || event.ctrlKey)
         return "pan";
       return "orbit";
     }
 
     function handlePointerDown(event: PointerEvent) {
-      if (!enabled) return;
+      if (!enabledRef.current) return;
+      // Canal/head drag sets this synchronously; ignore so the view does not orbit.
+      if (useAppStore.getState().isDraggingCanal) return;
       if (event.button !== 0 && event.button !== 1 && event.button !== 2) return;
       if (event.button === 2 || event.button === 1) event.preventDefault();
 
@@ -73,7 +99,11 @@ export function OrbitControls({
     }
 
     function handlePointerMove(event: PointerEvent) {
-      if (!pointer.current.active || !enabled) return;
+      if (!pointer.current.active || !enabledRef.current) return;
+      if (useAppStore.getState().isDraggingCanal) {
+        pointer.current.active = false;
+        return;
+      }
       const dx = event.clientX - pointer.current.x;
       const dy = event.clientY - pointer.current.y;
       pointer.current.x = event.clientX;
@@ -97,7 +127,7 @@ export function OrbitControls({
       spherical.current.phi = THREE.MathUtils.clamp(
         spherical.current.phi,
         0.05,
-        Math.min(maxPolarAngle, Math.PI - 0.05),
+        Math.min(maxPolarAngleRef.current, Math.PI - 0.05),
       );
     }
 
@@ -109,13 +139,13 @@ export function OrbitControls({
     }
 
     function handleWheel(event: WheelEvent) {
-      if (!enabled) return;
+      if (!enabledRef.current) return;
       event.preventDefault();
       spherical.current.radius *= event.deltaY > 0 ? 1.08 : 0.92;
       spherical.current.radius = THREE.MathUtils.clamp(
         spherical.current.radius,
-        minDistance,
-        maxDistance,
+        minDistanceRef.current,
+        maxDistanceRef.current,
       );
     }
 
@@ -138,7 +168,7 @@ export function OrbitControls({
       el.removeEventListener("wheel", handleWheel);
       el.removeEventListener("contextmenu", handleContextMenu);
     };
-  }, [camera, enabled, enablePan, gl, maxDistance, maxPolarAngle, minDistance]);
+  }, [camera, gl]);
 
   useFrame(() => {
     if (panOffset.current.lengthSq() > 0) {
