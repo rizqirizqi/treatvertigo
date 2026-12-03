@@ -62,6 +62,8 @@ interface AppState {
   maneuverStepIndex: number;
   manualControl: "head" | "canal" | null;
   canalParticleT: number;
+  /** Live |debris velocity| along canal (path units/sec); high-frequency, silent updates. */
+  debrisSpeed: number;
   selectedCanal: CanalType | null;
   isDraggingCanal: boolean;
   forceNystagmus: boolean;
@@ -90,6 +92,7 @@ interface AppState {
   }) => void;
   setManualControl: (mode: "head" | "canal" | null) => void;
   setCanalParticleT: (t: number) => void;
+  setDebrisSpeed: (speed: number) => void;
   setSelectedCanal: (canal: CanalType | null) => void;
   setDraggingCanal: (dragging: boolean) => void;
   setForceNystagmus: (force: boolean) => void;
@@ -150,6 +153,7 @@ function finalizeAssessmentAnswers(
     phase: complete ? "pathology" : "assess",
     isPlayingPathology: false,
     canalParticleT: restingCanalT(diagnosis?.canal, diagnosis?.pathology),
+    debrisSpeed: 0,
     headPose: options?.keepPose && !complete ? state.headPose : neutralHead,
     bodyPose: options?.keepPose && !complete ? state.bodyPose : neutralBody,
     selectedCanal: diagnosis?.canal ?? answers.triggerCanal,
@@ -176,6 +180,7 @@ let state: AppState = {
   maneuverStepIndex: 0,
   manualControl: null,
   canalParticleT: 0.16,
+  debrisSpeed: 0,
   selectedCanal: null,
   isDraggingCanal: false,
   forceNystagmus: false,
@@ -201,6 +206,7 @@ let state: AppState = {
       maneuverStepIndex: 0,
       manualControl: null,
       canalParticleT: 0.12,
+      debrisSpeed: 0,
       selectedCanal: null,
       isDraggingCanal: false,
       forceNystagmus: false,
@@ -269,6 +275,7 @@ let state: AppState = {
       nystagmusLive: quietNystagmus,
       nystagmusBoutKey: state.nystagmusBoutKey + 1,
       canalParticleT: 0.12,
+      debrisSpeed: 0,
     });
   },
 
@@ -286,6 +293,7 @@ let state: AppState = {
       maneuverStepIndex: 0,
       manualControl: null,
       canalParticleT: 0.12,
+      debrisSpeed: 0,
       selectedCanal: null,
       isDraggingCanal: false,
       forceNystagmus: false,
@@ -319,6 +327,13 @@ let state: AppState = {
 
   setCanalParticleT: (t) =>
     assign({ canalParticleT: Math.min(1, Math.max(0, t)) }),
+
+  // High-frequency; mute emit so React subscribers are not flooded each frame.
+  setDebrisSpeed: (speed) => {
+    const next = Math.max(0, speed);
+    if (Math.abs(state.debrisSpeed - next) < 0.004) return;
+    state = { ...state, debrisSpeed: next };
+  },
 
   setSelectedCanal: (canal) =>
     assign({
@@ -395,6 +410,7 @@ let state: AppState = {
       headPose: first?.pose ?? state.headPose,
       bodyPose: first?.body ?? state.bodyPose,
       canalParticleT: restartFromStart ? startT : state.canalParticleT,
+      debrisSpeed: restartFromStart ? 0 : state.debrisSpeed,
       simulationResetKey: finished
         ? state.simulationResetKey + 1
         : state.simulationResetKey,
@@ -440,6 +456,7 @@ let state: AppState = {
           current.diagnosis?.canal,
           current.diagnosis?.pathology,
         ),
+        debrisSpeed: 0,
         manualControl: null,
         isPlayingPathology: false,
         isPlayingTreatment: false,
@@ -462,6 +479,7 @@ let state: AppState = {
         state.diagnosis?.canal,
         state.diagnosis?.pathology,
       ),
+      debrisSpeed: 0,
       selectedCanal: state.diagnosis?.canal ?? null,
       isDraggingCanal: false,
       forceNystagmus: false,
@@ -484,6 +502,7 @@ let state: AppState = {
         state.diagnosis?.canal,
         state.diagnosis?.pathology,
       ),
+      debrisSpeed: 0,
       manualControl: null,
       isDraggingCanal: false,
       forceNystagmus: false,

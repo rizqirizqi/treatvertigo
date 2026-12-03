@@ -50,14 +50,17 @@ export function OtolithParticles({
   const initialT = restingCanalT(canal.type, pathology);
   const particleTs = useRef<number[]>(spreadAround(initialT, 0.02, 0.98));
   const velocityRef = useRef(0);
+  const motionImpulseRef = useRef(0);
   const lightRef = useRef<THREE.PointLight>(null);
   const detachedRef = useRef(false);
   const settledInUtricleRef = useRef(false);
   const prevStepIdRef = useRef<string | null>(null);
   const prevManualRef = useRef<string | null>(null);
   const lastReportedTRef = useRef(initialT);
+  const prevScrubTRef = useRef(initialT);
 
   const setCanalParticleT = useAppStore((s) => s.setCanalParticleT);
+  const setDebrisSpeed = useAppStore((s) => s.setDebrisSpeed);
   const phase = useAppStore((s) => s.phase);
   const simulationResetKey = useAppStore((s) => s.simulationResetKey);
   const maneuverSeekKey = useAppStore((s) => s.maneuverSeekKey);
@@ -66,11 +69,16 @@ export function OtolithParticles({
     const startT = restingCanalT(canal.type, pathology);
     particleTs.current = spreadAround(startT, 0.02, 0.98);
     velocityRef.current = 0;
+    motionImpulseRef.current = 0;
     detachedRef.current = false;
     settledInUtricleRef.current = false;
     prevStepIdRef.current = null;
     lastReportedTRef.current = startT;
-  }, [canal.type, pathology, simulationResetKey]);
+    prevScrubTRef.current = startT;
+    setDebrisSpeed(0);
+  }, [canal.type, pathology, simulationResetKey, setDebrisSpeed]);
+
+  useEffect(() => () => setDebrisSpeed(0), [setDebrisSpeed]);
 
   useEffect(() => {
     if (maneuverSeekKey === 0) return;
@@ -82,9 +90,14 @@ export function OtolithParticles({
     } = useAppStore.getState();
     const seekStep = seekSteps[seekIndex];
     const t = seekStep?.debrisT ?? seekT;
+    const jump = Math.abs(t - lastReportedTRef.current);
     particleTs.current = spreadAround(t, 0.02, 0.98);
     velocityRef.current = 0;
+    // Large debris teleports (step seek) count as a brief motion bout
+    motionImpulseRef.current =
+      jump > 0.06 ? Math.min(0.42, jump * 1.8) : 0;
     lastReportedTRef.current = t;
+    prevScrubTRef.current = t;
     settledInUtricleRef.current = t >= 0.93;
     prevStepIdRef.current = seekStep?.id ?? null;
     if (pathology === "cupulolithiasis") {
@@ -186,7 +199,10 @@ export function OtolithParticles({
     const isAdhered =
       isCupulolithiasis && (!isTreatment || !detachedRef.current);
 
+    let scrubSpeed = 0;
     if (isScrubbingDebris) {
+      scrubSpeed =
+        Math.abs(storeT - prevScrubTRef.current) / Math.max(delta, 1e-4);
       velocityRef.current = 0;
       settledInUtricleRef.current = storeT >= 0.93 && isTreatment;
       particleTs.current = spreadAround(storeT, 0.02, 0.98);
@@ -249,7 +265,17 @@ export function OtolithParticles({
       }
     }
 
-    const speed = Math.abs(velocityRef.current);
+    prevScrubTRef.current = isScrubbingDebris ? storeT : prevScrubTRef.current;
+    motionImpulseRef.current = Math.max(
+      0,
+      motionImpulseRef.current - delta * 0.55,
+    );
+    const speed = Math.max(
+      Math.abs(velocityRef.current),
+      scrubSpeed * 0.45,
+      motionImpulseRef.current,
+    );
+    setDebrisSpeed(speed);
     if (lightRef.current) {
       const meanPos = samplePath(
         canal.points,

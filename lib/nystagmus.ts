@@ -92,13 +92,16 @@ export function provocativeScore(
   const s = side === "right" ? -1 : 1;
 
   if (canal === "posterior") {
-    // Dix-Hallpike: moderate extension + clear ~45° turn; not a deep midline hang
+    // Dix-Hallpike: moderate extension + clear ~45° turn; not a deep midline hang.
+    // Recline/extension is required — upright head-turn alone (Epley step 2) must not provoke.
     const pitchScore = clamp01((-pose.pitch - 20) / 65);
     const tooDeep = clamp01((-pose.pitch - 140) / 40);
     const yawScore = 1 - Math.min(1, Math.abs(pose.yaw - s * 45) / 40);
     const notRolled = clamp01(1 - Math.abs(pose.roll) / 40);
+    const reclined = clamp01((-pose.pitch - 15) / 50);
     return clamp01(
-      pitchScore * 0.4 + yawScore * 0.6 + notRolled * 0.15 - tooDeep * 0.45,
+      (pitchScore * 0.4 + yawScore * 0.6 + notRolled * 0.15 - tooDeep * 0.45) *
+        reclined,
     );
   }
 
@@ -122,6 +125,38 @@ export function provocativeScore(
   return clamp01(supine * 0.45 + earDown * 0.55);
 }
 
+/** Canalithiasis: debris must move this fast (path units/sec) to start a bout. */
+export const DEBRIS_SPEED_TRIGGER = 0.032;
+
+/** Seconds of nystagmus after free debris stops moving (canalithiasis). */
+export const DEBRIS_AFTERGLOW_SEC = 5.5;
+
+/** Map instantaneous debris speed → bout intensity (0–1). */
+export function debrisMotionIntensity(speed: number): number {
+  if (speed < DEBRIS_SPEED_TRIGGER) return 0;
+  return clamp01(0.42 + (speed - DEBRIS_SPEED_TRIGGER) * 3.2);
+}
+
+/**
+ * Canalithiasis afterglow: brief plateau after motion stops, then fade.
+ * `secondsSinceMotion` is 0 while debris is still moving significantly.
+ */
+export function debrisAfterglowIntensity(
+  peakIntensity: number,
+  secondsSinceMotion: number,
+  afterglowSec = DEBRIS_AFTERGLOW_SEC,
+): number {
+  if (peakIntensity <= 0) return 0;
+  if (secondsSinceMotion <= 0) return peakIntensity;
+  if (secondsSinceMotion >= afterglowSec) return 0;
+  const plateau = 1.15;
+  if (secondsSinceMotion <= plateau) return peakIntensity;
+  return (
+    peakIntensity *
+    (1 - (secondsSinceMotion - plateau) / (afterglowSec - plateau))
+  );
+}
+
 export function describeNystagmus(
   diagnosis: Diagnosis | null,
   pose: HeadPose,
@@ -129,6 +164,8 @@ export function describeNystagmus(
     force?: boolean;
     isTreatment?: boolean;
     treatmentStepProvokes?: boolean;
+    /** 0–1 from debris motion + afterglow (canalithiasis / freed cupulo). */
+    debrisIntensity?: number;
   },
 ): NystagmusState {
   const inactive: NystagmusState = {
@@ -156,25 +193,34 @@ export function describeNystagmus(
 
   const provocation = provocativeScore(diagnosis.canal, diagnosis.side, pose);
   const fatigable = diagnosis.pathology === "canalithiasis";
+  const debrisIntensity = clamp01(options?.debrisIntensity ?? 0);
 
-  // Cupulolithiasis: lower pose threshold, more persistent
-  const poseTrigger = fatigable ? 0.28 : 0.18;
-  const poseIntensity =
-    provocation >= poseTrigger
+  // Cupulolithiasis: pose-driven while adhered; debris adds when freed mid-maneuver
+  const poseTrigger = 0.18;
+  const poseIntensity = fatigable
+    ? 0
+    : provocation >= poseTrigger
       ? clamp01(0.45 + provocation * 0.55)
       : provocation > 0.12
         ? provocation * 0.5
         : 0;
 
-  const treatmentIntensity = options?.treatmentStepProvokes
-    ? clamp01(0.7 + provocation * 0.3)
-    : options?.isTreatment && provocation >= 0.22
-      ? clamp01(0.55 + provocation * 0.4)
-      : 0;
+  // Treatment pose fallback only for cupulolithiasis (canalithiasis uses debris)
+  const treatmentIntensity =
+    !fatigable && options?.treatmentStepProvokes
+      ? clamp01(0.7 + provocation * 0.3)
+      : !fatigable && options?.isTreatment && provocation >= 0.22
+        ? clamp01(0.55 + provocation * 0.4)
+        : 0;
 
   const forceIntensity = options?.force ? 0.95 : 0;
 
-  const intensity = Math.max(forceIntensity, treatmentIntensity, poseIntensity);
+  const intensity = Math.max(
+    forceIntensity,
+    debrisIntensity,
+    treatmentIntensity,
+    poseIntensity,
+  );
   const active = intensity >= 0.2;
 
   return {

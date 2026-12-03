@@ -3,6 +3,8 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   composeWorldHeadPose,
+  debrisAfterglowIntensity,
+  debrisMotionIntensity,
   describeNystagmus,
   diagnosisFromPreview,
   nystagmusOffsets,
@@ -102,6 +104,9 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
   const lastProvocationRef = useRef(0);
   const lastStepRef = useRef(-1);
   const lastBoutKeyRef = useRef(0);
+  const lastMotionClockRef = useRef<number | null>(null);
+  const peakDebrisRef = useRef(0);
+  const wasDebrisMovingRef = useRef(false);
   const offsetRef = useRef({ x: 0, y: 0, torsion: 0 });
 
   const getOffset = useMemo(() => () => offsetRef.current, []);
@@ -120,7 +125,14 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
       maneuverSteps,
       nystagmusBoutKey,
       nystagmusPreview,
+      debrisSpeed,
     } = useAppStore.getState();
+
+    if (nystagmusBoutKey !== lastBoutKeyRef.current) {
+      peakDebrisRef.current = 0;
+      lastMotionClockRef.current = null;
+      wasDebrisMovingRef.current = false;
+    }
 
     const effectiveDiagnosis =
       diagnosis ??
@@ -128,25 +140,64 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
     const effectiveSide = effectiveDiagnosis?.side ?? side;
     const effectivePathology =
       pathology ?? effectiveDiagnosis?.pathology ?? null;
+    const isCanalithiasis = effectivePathology === "canalithiasis";
 
     const currentStep = maneuverSteps[maneuverStepIndex];
     const treatmentStepProvokes =
+      !isCanalithiasis &&
       phase === "treatment" &&
       Boolean(
         currentStep &&
-        stepProvokesNystagmus(
-          effectiveDiagnosis?.canal ?? null,
-          currentStep.body,
-          currentStep.pose,
-          effectiveSide,
-        ),
+          stepProvokesNystagmus(
+            effectiveDiagnosis?.canal ?? null,
+            currentStep.body,
+            currentStep.pose,
+            effectiveSide,
+          ),
       );
+
+    const motionNow = debrisMotionIntensity(debrisSpeed);
+    const debrisJustStarted = motionNow >= 0.2 && !wasDebrisMovingRef.current;
+    if (motionNow >= 0.2) {
+      if (debrisJustStarted || motionNow > peakDebrisRef.current) {
+        peakDebrisRef.current = Math.max(peakDebrisRef.current, motionNow);
+      } else {
+        peakDebrisRef.current = THREE.MathUtils.damp(
+          peakDebrisRef.current,
+          motionNow,
+          6,
+          delta,
+        );
+      }
+      lastMotionClockRef.current = clockRef.current;
+      wasDebrisMovingRef.current = true;
+    } else if (wasDebrisMovingRef.current) {
+      wasDebrisMovingRef.current = false;
+      lastMotionClockRef.current = clockRef.current;
+    }
+
+    const secondsSinceMotion =
+      lastMotionClockRef.current == null
+        ? Number.POSITIVE_INFINITY
+        : wasDebrisMovingRef.current
+          ? 0
+          : clockRef.current - lastMotionClockRef.current;
+
+    const debrisIntensity = wasDebrisMovingRef.current
+      ? Math.max(motionNow, peakDebrisRef.current)
+      : debrisAfterglowIntensity(peakDebrisRef.current, secondsSinceMotion);
+
+    if (debrisIntensity < 0.05) {
+      peakDebrisRef.current = 0;
+      lastMotionClockRef.current = null;
+    }
 
     const worldHead = composeWorldHeadPose(bodyPose, headPose);
     const state = describeNystagmus(effectiveDiagnosis, worldHead, {
       force: forceNystagmus,
       isTreatment: phase === "treatment" || isPlayingTreatment,
       treatmentStepProvokes,
+      debrisIntensity,
     });
 
     const provocationJump =
@@ -157,9 +208,10 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
 
     const shouldRestartBout =
       (state.active && boutStartRef.current == null) ||
-      (state.active && provocationJump) ||
-      (state.active && stepChanged) ||
-      (state.active && boutKeyChanged);
+      (state.active && provocationJump && !isCanalithiasis) ||
+      (state.active && stepChanged && !isCanalithiasis) ||
+      (state.active && boutKeyChanged) ||
+      (state.active && debrisJustStarted);
 
     if (shouldRestartBout) {
       boutStartRef.current = clockRef.current;
@@ -175,8 +227,9 @@ export function NystagmusEyes({ side, pathology }: NystagmusEyesProps) {
       boutStartRef.current == null
         ? 0
         : clockRef.current - boutStartRef.current;
+    // Canalithiasis decay is owned by debris afterglow; cupulo stays pose-persistent.
     const fatigue =
-      forceNystagmus || treatmentStepProvokes
+      forceNystagmus || treatmentStepProvokes || isCanalithiasis
         ? 1
         : pathologyFatigueFactor(effectivePathology, elapsed);
     const intensity = state.active ? state.intensity * fatigue : 0;
