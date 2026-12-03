@@ -1,11 +1,5 @@
 @import "tailwindcss";
 
-/* Reserve space for the fixed header (h-14) so content never sits under it,
-   even when Webstorio mounts the header after the page body in the DOM. */
-body {
-  padding-top: 3.5rem;
-}
-
 .font-display {
   font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
 }
