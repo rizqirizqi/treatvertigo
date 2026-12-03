@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Treat Vertigo">
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f0fdfa"/>
+      <stop offset="0.45" stop-color="#ecfeff"/>
+      <stop offset="1" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="760" y1="80" x2="1120" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22d3ee" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="780" y1="150" x2="1080" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0e7490"/>
+      <stop offset="1" stop-color="#0891b2"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="820" y1="190" x2="1040" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a5f3fc"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#page)"/>
+  <circle cx="980" cy="210" r="260" fill="url(#glow)"/>
+  <circle cx="180" cy="520" r="220" fill="#2dd4bf" fill-opacity="0.12"/>
+
+  <!-- soft grid dots -->
+  <g fill="#0f766e" fill-opacity="0.08">
+    <circle cx="80" cy="80" r="3"/><circle cx="140" cy="80" r="3"/><circle cx="200" cy="80" r="3"/>
+    <circle cx="80" cy="140" r="3"/><circle cx="140" cy="140" r="3"/><circle cx="200" cy="140" r="3"/>
+    <circle cx="80" cy="200" r="3"/><circle cx="140" cy="200" r="3"/><circle cx="200" cy="200" r="3"/>
+  </g>
+
+  <!-- brand copy -->
+  <text x="88" y="250" font-family="Figtree, Noto Sans, Arial, sans-serif" font-size="78" font-weight="700" fill="#134e4a" letter-spacing="-1.5">Treat Vertigo</text>
+  <text x="88" y="318" font-family="Noto Sans, Arial, sans-serif" font-size="30" font-weight="500" fill="#115e59">3D BPPV Assessment &amp; Treatment</text>
+  <text x="88" y="372" font-family="Noto Sans, Arial, sans-serif" font-size="24" fill="#0f766e" fill-opacity="0.85">Clinical flowchart guidance with interactive canal simulation</text>
+
+  <rect x="88" y="420" width="220" height="48" rx="14" fill="#0f766e"/>
+  <text x="198" y="451" text-anchor="middle" font-family="Noto Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff">BPPV pathway</text>
+
+  <!-- large mark -->
+  <g transform="translate(780 140)">
+    <rect width="300" height="300" rx="64" fill="url(#mark)"/>
+    <path d="M150 42c-44 0-80 34-80 76 0 25 13 48 32 62l8-12c-15-11-25-28-25-50 0-32 28-59 65-59s65 27 65 59c0 22-10 39-25 50l8 12c19-14 32-37 32-62 0-42-36-76-80-76z" fill="url(#ring)"/>
+    <path d="M150 82c-23 0-41 17-41 39 0 13 7 25 17 32l8-11c-7-5-11-12-11-21 0-14 12-25 27-25s27 11 27 25c0 9-4 16-11 21l8 11c10-7 17-19 17-32 0-22-18-39-41-39z" fill="#ecfeff"/>
+    <circle cx="186" cy="172" r="15" fill="#fbbf24"/>
+    <circle cx="170" cy="192" r="10" fill="#f59e0b"/>
+    <path d="M92 228h116" stroke="#99f6e4" stroke-width="10" stroke-linecap="round" opacity="0.75"/>
+    <path d="M112 228l38-26 38 26" fill="none" stroke="#ecfeff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -33,6 +33,8 @@ export default defineConfig({
     },
     brandInfoFile: "brand/brand-info.md",
     designSystemFile: "brand/design-system.md",
+    favicon: "favicon.png",
+    defaultOgImage: "og-image.png",
   },
   components: [
     { file: "components/_header.tsx", slug: "_header", title: "Header" },
@@ -49,6 +51,7 @@ export default defineConfig({
         description: DESCRIPTION,
         keywords:
           "BPPV, vertigo, Epley, Semont, canalithiasis, cupulolithiasis, vestibular, nystagmus, canalith repositioning",
+        ogImage: "og-image.png",
       },
     },
     {
@@ -62,6 +65,7 @@ export default defineConfig({
           "Clinical BPPV flowchart: red flags, timing, Dix-Hallpike first, then Supine Roll for lateral canal, with CRP treatments.",
         keywords:
           "BPPV chart, Dix-Hallpike, Supine Roll, Epley, Semont, Gufoni, vertigo flowchart",
+        ogImage: "og-image.png",
       },
     },
     {
@@ -75,6 +79,7 @@ export default defineConfig({
           "Clinical guidelines, randomized trials, systematic reviews, videos, and source PDFs behind the Treat Vertigo BPPV pathway.",
         keywords:
           "BPPV references, GRACE-3, Epley, Gufoni, barbecue roll, Dix-Hallpike, vertigo guidelines",
+        ogImage: "og-image.png",
       },
     },
   ],
