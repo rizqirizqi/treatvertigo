@@ -6,6 +6,7 @@ const NAV_LINKS = [
   { href: "/", label: "Assess" },
   { href: "/chart", label: "Chart" },
   { href: "/references", label: "References" },
+  { href: "/about", label: "About" },
 ] as const;
 
 export default function Header() {

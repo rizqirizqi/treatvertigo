@@ -82,6 +82,20 @@ export default defineConfig({
         ogImage: "og-image.png",
       },
     },
+    {
+      file: "pages/about.tsx",
+      slug: "/about",
+      title: "About — Treat Vertigo",
+      type: "system",
+      seo: {
+        title: "About — Treat Vertigo",
+        description:
+          "Why Treat Vertigo exists: built after a personal BPPV episode when information felt scattered and canal-specific answers were hard to find.",
+        keywords:
+          "about Treat Vertigo, BPPV story, vertigo education, canalith repositioning",
+        ogImage: "og-image.png",
+      },
+    },
   ],
   dev: { dataMode: "dummy" },
 });
