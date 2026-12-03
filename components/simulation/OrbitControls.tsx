@@ -81,6 +81,11 @@ export function OrbitControls({
 
   useEffect(() => {
     const el = gl.domElement;
+    // Required for pointer drag on touch: without this the browser treats the
+    // gesture as scroll and fires pointercancel, killing orbit/canal drag.
+    // Same approach as three.js OrbitControls.
+    const previousTouchAction = el.style.touchAction;
+    el.style.touchAction = "none";
 
     function getMode(event: PointerEvent): "orbit" | "pan" {
       if (!enablePanRef.current) return "orbit";
@@ -93,8 +98,16 @@ export function OrbitControls({
       if (!enabledRef.current) return;
       // Canal/head drag sets this synchronously; ignore so the view does not orbit.
       if (useAppStore.getState().isDraggingCanal) return;
-      if (event.button !== 0 && event.button !== 1 && event.button !== 2)
+      // Touch pointers report button 0; also accept primary touch with no buttons
+      // quirk on some WebViews during the first frame.
+      if (
+        event.pointerType !== "touch" &&
+        event.button !== 0 &&
+        event.button !== 1 &&
+        event.button !== 2
+      ) {
         return;
+      }
       if (event.button === 2 || event.button === 1) event.preventDefault();
 
       pointer.current.active = true;
@@ -195,6 +208,7 @@ export function OrbitControls({
     el.addEventListener("contextmenu", handleContextMenu);
 
     return () => {
+      el.style.touchAction = previousTouchAction;
       el.removeEventListener("pointerdown", handlePointerDown);
       el.removeEventListener("pointermove", handlePointerMove);
       el.removeEventListener("pointerup", handlePointerUp);

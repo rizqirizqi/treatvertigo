@@ -50,7 +50,7 @@ export function SimulationCanvas({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-2xl bg-gradient-to-b from-slate-100 via-cyan-50 to-teal-50 ${
+      className={`relative w-full touch-none overflow-hidden rounded-2xl bg-gradient-to-b from-slate-100 via-cyan-50 to-teal-50 ${
         fillHeight ? "h-full min-h-0" : "h-full min-h-[280px] sm:min-h-[420px]"
       }`}
     >
