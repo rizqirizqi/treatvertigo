@@ -114,7 +114,10 @@ export function provocativeScore(
     const notRolled = clamp01(1 - Math.abs(pose.roll) / 40);
     const deepHang = clamp01((-pose.pitch - 55) / 75);
     return clamp01(
-      (pitchScore * 0.5 + littleYaw * 0.15 + sideBias * 0.3 + notRolled * 0.05) *
+      (pitchScore * 0.5 +
+        littleYaw * 0.15 +
+        sideBias * 0.3 +
+        notRolled * 0.05) *
         deepHang,
     );
   }
