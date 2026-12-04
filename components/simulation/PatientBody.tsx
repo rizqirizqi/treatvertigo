@@ -27,13 +27,18 @@ function degToRad(value: number) {
   return THREE.MathUtils.degToRad(value);
 }
 
+/** Damp toward target along the shortest angular path (radians). */
 function dampAngle(
   current: number,
   target: number,
   lambda: number,
   delta: number,
 ) {
-  return THREE.MathUtils.damp(current, target, lambda, delta);
+  const diff = Math.atan2(
+    Math.sin(target - current),
+    Math.cos(target - current),
+  );
+  return current + diff * (1 - Math.exp(-lambda * delta));
 }
 
 /**

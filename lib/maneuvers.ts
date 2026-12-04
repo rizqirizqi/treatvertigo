@@ -243,12 +243,23 @@ export function getManeuverSteps(
         }),
         step({
           id: "bbq-5",
-          label: "Return supine / sit",
-          duration: 2.8,
+          label: "Return supine",
+          duration: 2.6,
+          // Continue the log-roll (±360) instead of unwinding back through ±270→0.
+          body: body(-90, 0, flipRoll(-360, side)),
+          pose: head(0, 0, 0),
+          debrisT: 0.88,
+          narration:
+            "Complete the last 90° back to supine — debris clears toward the utricle.",
+        }),
+        step({
+          id: "bbq-6",
+          label: "Sit up",
+          duration: 2.6,
           body: body(0, 0, 0),
           pose: head(0, 0, 0),
           debrisT: 0.94,
-          narration: "Sit up. Debris should exit into the utricle.",
+          narration: "Sit up from supine. Debris should exit into the utricle.",
         }),
       ];
 
