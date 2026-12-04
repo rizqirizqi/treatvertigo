@@ -71,7 +71,6 @@ interface AppState {
   nystagmusLive: NystagmusLive;
   nystagmusBoutKey: number;
   simulationResetKey: number;
-  maneuverSeekKey: number;
   setPhase: (phase: AppPhase) => void;
   answerQuestion: (questionId: QuestionId, value: string) => void;
   confirmTriggerPosition: (
@@ -188,7 +187,6 @@ let state: AppState = {
   nystagmusLive: quietNystagmus,
   nystagmusBoutKey: 0,
   simulationResetKey: 0,
-  maneuverSeekKey: 0,
 
   setPhase: (phase) => assign({ phase }),
 
@@ -437,11 +435,11 @@ let state: AppState = {
       maneuverStepIndex: next,
       headPose: step.pose,
       bodyPose: step.body,
-      canalParticleT: step.debrisT,
+      // Keep live debris; gravity responds to the new pose (no step.debrisT snap).
       manualControl: null,
       isDraggingCanal: false,
+      isPlayingTreatment: false,
       nystagmusBoutKey: state.nystagmusBoutKey + 1,
-      maneuverSeekKey: state.maneuverSeekKey + 1,
     });
   },
 

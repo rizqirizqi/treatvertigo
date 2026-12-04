@@ -66,7 +66,6 @@ export function OtolithParticles({
   const setDebrisSpeed = useAppStore((s) => s.setDebrisSpeed);
   const phase = useAppStore((s) => s.phase);
   const simulationResetKey = useAppStore((s) => s.simulationResetKey);
-  const maneuverSeekKey = useAppStore((s) => s.maneuverSeekKey);
 
   useEffect(() => {
     const startT = restingCanalT(canal.type, pathology);
@@ -84,36 +83,6 @@ export function OtolithParticles({
   }, [canal.type, pathology, side, simulationResetKey, setDebrisSpeed]);
 
   useEffect(() => () => setDebrisSpeed(0), [setDebrisSpeed]);
-
-  useEffect(() => {
-    if (maneuverSeekKey === 0) return;
-    const {
-      canalParticleT: seekT,
-      diagnosis: liveDiagnosis,
-      maneuverStepIndex: seekIndex,
-      maneuverSteps: seekSteps,
-    } = useAppStore.getState();
-    const seekStep = seekSteps[seekIndex];
-    const t = seekStep?.debrisT ?? seekT;
-    const jump = Math.abs(t - lastReportedTRef.current);
-    particleTs.current = spreadAround(t, 0.02, 0.98);
-    velocityRef.current = 0;
-    // Large debris teleports (step seek) count as a brief motion bout
-    motionImpulseRef.current = jump > 0.06 ? Math.min(0.42, jump * 1.8) : 0;
-    lastReportedTRef.current = t;
-    prevScrubTRef.current = t;
-    settledInUtricleRef.current = t >= 0.93;
-    prevStepIdRef.current = seekStep?.id ?? null;
-    if (pathology === "cupulolithiasis") {
-      const treatment = liveDiagnosis?.treatment;
-      if (treatment === "semont") detachedRef.current = seekIndex >= 2;
-      else if (treatment === "modified_gufoni")
-        detachedRef.current = seekIndex >= 1;
-      else detachedRef.current = seekIndex >= 1;
-    } else {
-      detachedRef.current = true;
-    }
-  }, [maneuverSeekKey, pathology]);
 
   const cupulaPosition = useMemo(
     () => samplePath(canal.points, canal.cupulaT),
